@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Geospatial Lab | Researcher Portfolio</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.123/Build/Cesium/Widgets/widgets.css">
+<style>
+body{overflow:hidden}.lab-shell{height:100vh;display:flex;flex-direction:column}.lab-top{height:66px;flex:none;padding:0 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:#071426}.lab-top h1{font-size:16px;letter-spacing:0;margin:0}.lab-top a{font-size:12px;color:var(--cyan)}.lab-main{display:grid;grid-template-columns:300px 1fr;flex:1;min-height:0}.lab-sidebar{padding:22px;background:#091a2e;border-right:1px solid var(--line);overflow:auto}.lab-sidebar h2{font-size:17px;margin:0 0 7px}.lab-sidebar p,.lab-sidebar li{font-size:11px;color:#9aadc4}.lab-sidebar label{display:block;font-size:11px;margin:18px 0 7px;color:#c3d4e5}.lab-sidebar select,.lab-sidebar input{width:100%;padding:9px;background:#102942;border:1px solid var(--line);color:white;border-radius:5px}.lab-sidebar button{width:100%;margin-top:10px;padding:10px;background:#1c9bc1;border:0;border-radius:5px;color:#041522;font-weight:700;cursor:pointer}.lab-sidebar .subtle{background:#17334c;color:#c5d8e9}.lab-sidebar .hint{font-size:10px;line-height:1.7;color:#849bb2}.viewer-area{position:relative;min-width:0;min-height:0;background:#06111f}.viewer-tabs{position:absolute;z-index:5;top:15px;left:15px;display:flex;gap:7px}.viewer-tabs button{background:rgba(7,23,40,.88);border:1px solid var(--line);color:#bcd1e3;padding:9px 13px;border-radius:5px;cursor:pointer;font-size:11px}.viewer-tabs button.active{border-color:#50c7d9;color:#65e1dc}.viewer{position:absolute;inset:0}.viewer.hidden{display:none}#cesiumContainer{width:100%;height:100%}.viewer-message{position:absolute;bottom:18px;left:18px;max-width:440px;background:rgba(5,18,32,.82);padding:10px 13px;border:1px solid var(--line);border-radius:6px;color:#9db1c5;font-size:10px;z-index:4}.potree-placeholder{height:100%;display:grid;place-items:center;text-align:center;padding:30px;background:radial-gradient(ellipse at center,#123653,#06111f 70%)}.potree-placeholder .placeholder-card{max-width:470px;border:1px solid var(--line);background:rgba(8,26,45,.9);padding:28px;border-radius:12px}.placeholder-card h2{font-size:22px}.placeholder-card p{font-size:12px;color:#9aadc4}.placeholder-card code{color:#71e0d7}.back-link{color:var(--cyan)}@media(max-width:760px){.lab-main{grid-template-columns:1fr;grid-template-rows:auto 1fr}.lab-sidebar{max-height:185px;padding:12px 16px}.lab-sidebar .desktop-only{display:none}.lab-sidebar h2{font-size:14px}.lab-sidebar label{display:inline-block;width:48%;margin:8px 1% 4px 0}.lab-sidebar select{margin-top:4px}.lab-sidebar button{width:48%;margin:8px 1% 0 0}.viewer-tabs{top:8px;left:8px}.viewer-tabs button{padding:7px 9px}.lab-top{height:55px}}
+</style>
+</head>
+<body>
+<div class="lab-shell">
+<header class="lab-top"><h1>◉ 3D GEOSPATIAL LAB</h1><a href="../index.html" class="back-link">← <span data-zh="返回个人主页" data-en="Back to homepage">返回个人主页</span></a></header>
+<div class="lab-main">
+<aside class="lab-sidebar">
+<h2 data-zh="三维地理信息实验室" data-en="3D Geospatial Lab">三维地理信息实验室</h2>
+<p data-zh="交互式地球、地理数据与激光点云浏览。" data-en="Explore the globe, geospatial data and LiDAR point clouds.">交互式地球、地理数据与激光点云浏览。</p>
+<label for="demoLayer" data-zh="演示图层" data-en="Demo layer">演示图层</label>
+<select id="demoLayer"><option value="osm">OpenStreetMap imagery</option><option value="none">Blue marble / no imagery</option></select>
+<button id="flyTokyo" data-zh="飞往东京示例位置" data-en="Fly to Tokyo demo">飞往东京示例位置</button>
+<button class="subtle" id="addSample" data-zh="显示示例标记" data-en="Show sample marker">显示示例标记</button>
+<div class="desktop-only">
+<label data-zh="点云数据配置" data-en="Point-cloud setup">点云数据配置</label>
+<p class="hint" data-zh="将 PotreeConverter 输出目录放入 3d/pointcloud/，确保其中包含 cloud.js，然后修改本页脚本中的点云 URL。GitHub Pages 不负责转换点云。" data-en="Place PotreeConverter output in 3d/pointcloud/ with cloud.js, then update the point-cloud URL in this page. GitHub Pages does not convert point clouds.">将 PotreeConverter 输出目录放入 3d/pointcloud/，确保其中包含 cloud.js，然后修改本页脚本中的点云 URL。GitHub Pages 不负责转换点云。</p>
+<label data-zh="数据格式" data-en="Supported data">数据格式</label><p class="hint">Cesium: GeoJSON / 3D Tiles<br>Potree: PotreeConverter output (cloud.js)</p>
+</div>
+</aside>
+<section class="viewer-area">
+<div class="viewer-tabs"><button class="active" data-target="globeViewer" data-zh="Cesium 三维地球" data-en="Cesium Globe">Cesium 三维地球</button><button data-target="pointViewer" data-zh="Potree 点云" data-en="Potree Point Cloud">Potree 点云</button></div>
+<div class="viewer" id="globeViewer"><div id="cesiumContainer"></div><div class="viewer-message" data-zh="Cesium 示例地球。默认使用公开 OpenStreetMap 影像；加载自定义地形或 3D Tiles 时，请配置自己的数据地址。" data-en="Cesium demo globe. Uses public OpenStreetMap imagery by default. Configure your own data URL to load custom terrain or 3D Tiles.">Cesium 示例地球。默认使用公开 OpenStreetMap 影像；加载自定义地形或 3D Tiles 时，请配置自己的数据地址。</div></div>
+<div class="viewer hidden" id="pointViewer"><div class="potree-placeholder"><div class="placeholder-card"><span class="section-kicker">POTREE VIEWER</span><h2 data-zh="准备加载你的激光点云" data-en="Load your LiDAR point cloud">准备加载你的激光点云</h2><p data-zh="本页面已预留 Potree 集成位置。将 PotreeConverter 生成的点云目录上传到网站，并按 README 配置 Potree viewer 资源和 cloud.js 地址，即可在这里浏览。" data-en="This page reserves an integration point for Potree. Upload a PotreeConverter output folder and configure the Potree viewer assets and cloud.js URL as described in the README.">本页面已预留 Potree 集成位置。将 PotreeConverter 生成的点云目录上传到网站，并按 README 配置 Potree viewer 资源和 cloud.js 地址，即可在这里浏览。</p><p><code>3d/pointcloud/cloud.js</code></p><p class="hint" data-zh="注意：大规模点云通常不适合直接放入 Git 仓库。建议使用对象存储或专门的数据服务器托管。" data-en="Large point clouds are usually unsuitable for Git repositories. Host them on object storage or a dedicated data server.">注意：大规模点云通常不适合直接放入 Git 仓库。建议使用对象存储或专门的数据服务器托管。</p></div></div></div>
+</section>
+</div>
+</div>
+<script src="https://cesium.com/downloads/cesiumjs/releases/1.123/Build/Cesium/Cesium.js"></script>
+<script>
+(function(){
+ const translations={zh:{},en:{}};
+ let lang=localStorage.getItem('researcher-site-lang')||'zh';
+ function setLang(){document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.querySelectorAll('[data-zh][data-en]').forEach(el=>el.textContent=el.getAttribute('data-'+lang));}
+ setLang();
+ document.querySelectorAll('.viewer-tabs button').forEach(btn=>btn.addEventListener('click',()=>{
+   document.querySelectorAll('.viewer-tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+   document.querySelectorAll('.viewer').forEach(v=>v.classList.add('hidden'));document.getElementById(btn.dataset.target).classList.remove('hidden');
+   if(window.cesiumViewer) setTimeout(()=>window.cesiumViewer.resize(),100);
+ }));
+ if(!window.Cesium){document.getElementById('cesiumContainer').innerHTML='<div style="padding:30px;color:white">CesiumJS failed to load. Check your network/CDN access.</div>';return;}
+ const viewer=new Cesium.Viewer('cesiumContainer',{animation:false,timeline:false,baseLayerPicker:false,geocoder:false,homeButton:true,sceneModePicker:true,navigationHelpButton:false,fullscreenButton:true,infoBox:false,selectionIndicator:false,shouldAnimate:true});
+ window.cesiumViewer=viewer;
+ viewer.imageryLayers.removeAll();
+ viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',credit:'© OpenStreetMap contributors',maximumLevel:19}));
+ viewer.camera.setView({destination:Cesium.Cartesian3.fromDegrees(139.7671,35.6812,1800000)});
+ document.getElementById('demoLayer').addEventListener('change',e=>{
+   viewer.imageryLayers.removeAll();
+   if(e.target.value==='osm') viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',credit:'© OpenStreetMap contributors',maximumLevel:19}));
+ });
+ document.getElementById('flyTokyo').addEventListener('click',()=>viewer.camera.flyTo({destination:Cesium.Cartesian3.fromDegrees(139.7671,35.6812,180000)}));
+ let sample;
+ document.getElementById('addSample').addEventListener('click',()=>{
+  if(sample){viewer.entities.remove(sample);sample=null;return;}
+  sample=viewer.entities.add({name:'Research demo point',position:Cesium.Cartesian3.fromDegrees(139.7671,35.6812,100),point:{pixelSize:12,color:Cesium.Color.CYAN,outlineColor:Cesium.Color.WHITE,outlineWidth:2},label:{text:'Tokyo Demo',font:'12px sans-serif',pixelOffset:new Cesium.Cartesian2(0,-20),fillColor:Cesium.Color.WHITE,showBackground:true,backgroundColor:Cesium.Color.fromCssColorString('#071426')}});
+ });
+ // Optional: load a hosted GeoJSON file. Replace the URL with your own published file.
+ // Cesium.GeoJsonDataSource.load('../data/sample-sites.geojson').then(ds=>viewer.dataSources.add(ds));
+ // Optional: load 3D Tiles. Replace with a public HTTPS tileset.json URL.
+ // const tileset = await Cesium.Cesium3DTileset.fromUrl('https://your-domain/tileset.json'); viewer.scene.primitives.add(tileset);
+})();
+</script>
+</body></html>

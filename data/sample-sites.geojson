@@ -1,0 +1,35 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Tokyo Demo Site",
+        "description": "Example point for the 3D geospatial lab"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.7671,
+          35.6812,
+          0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Osaka Demo Site",
+        "description": "Example point for the 3D geospatial lab"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          135.5023,
+          34.6937,
+          0
+        ]
+      }
+    }
+  ]
+}
