@@ -1,32 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="dark">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AeroGeoSem — OpenREALM + OrthoSLAM + FastSAM + GroundingDINO 无人机三维语义重建仿真可视化系统</title>
+  <title>AeroGeoSem Earth-Sim — 真实地球无人机三维语义重建仿真系统</title>
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            space: '#0b1120',
-            panel: '#111827',
-            borderDark: '#1f2937',
-          },
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-            mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
-          },
-        },
-      },
-    };
-  </script>
-
-  <!-- Three.js ES Module Import Map -->
+  <!-- Three.js ES Module Import Map (jsDelivr CDN, zero-build) -->
   <script type="importmap">
     {
       "imports": {
@@ -37,348 +16,419 @@
   </script>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #0b1120;
-      color: #e2e8f0;
-      user-select: none;
+    :root {
+      --bg-space: #0b1120;
+      --bg-panel: rgba(17, 24, 39, 0.86);
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --border-glass: rgba(56, 189, 248, 0.18);
+      --border-subtle: rgba(51, 65, 85, 0.75);
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --cyan: #06b6d4;
+      --cyan-light: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --violet: #a855f7;
+      --red: #ef4444;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
-    /* Glassmorphic Command Center Panels */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg-space); color: var(--text-main);
+      font-family: var(--font-sans); font-size: 12px;
+      user-select: none; -webkit-font-smoothing: antialiased;
+    }
+
+    #viewport-3d {
+      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0;
+    }
+
     .glass-panel {
-      background: rgba(17, 24, 39, 0.84);
+      background: var(--bg-panel);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(56, 189, 248, 0.16);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border-glass);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.48);
     }
 
     /* Custom Scrollbars */
-    ::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.5);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(6, 182, 212, 0.35);
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(6, 182, 212, 0.65);
-    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(6, 182, 212, 0.35); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(6, 182, 212, 0.65); }
 
-    /* Custom Range Slider */
+    /* Top Command Bar */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 7px 12px;
+      border-top: 0; border-left: 0; border-right: 0;
+    }
+    .topbar-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-icon {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.35);
+      font-size: 14px; color: #fff;
+    }
+    .brand-title { font-size: 13px; font-weight: 700; color: #fff; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px; }
+    .badge {
+      font-family: var(--font-mono); font-size: 10px; padding: 2px 6px;
+      border-radius: 99px; border: 1px solid transparent; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .badge-cyan { background: rgba(6, 182, 212, 0.14); color: #67e8f9; border-color: rgba(6, 182, 212, 0.35); }
+    .badge-emerald { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+    .badge-amber { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+    .badge-violet { background: rgba(168, 85, 247, 0.14); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.35); }
+
+    /* Form Controls */
+    .btn {
+      padding: 5px 10px; border-radius: 7px; font-size: 11px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle);
+      background: rgba(30, 41, 59, 0.85); color: var(--text-main);
+      transition: all 0.15s ease; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .btn:hover { background: rgba(51, 65, 85, 0.95); border-color: #64748b; }
+    .btn-cyan { background: rgba(6, 182, 212, 0.2); color: #67e8f9; border-color: rgba(6, 182, 212, 0.45); }
+    .btn-cyan:hover { background: rgba(6, 182, 212, 0.32); }
+    .btn-emerald { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); }
+    .btn-emerald:hover { background: rgba(16, 185, 129, 0.32); }
+    .btn-amber { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); }
+    .btn-amber:hover { background: rgba(245, 158, 11, 0.32); }
+    .btn-icon { padding: 5px 7px; }
+
+    select, input[type="text"], input[type="number"] {
+      background: rgba(15, 23, 42, 0.92); color: var(--text-main);
+      border: 1px solid var(--border-subtle); border-radius: 7px;
+      padding: 5px 8px; font-size: 11px; outline: none; font-family: var(--font-sans);
+    }
+    select:focus, input:focus { border-color: var(--cyan); }
+    input[type="number"] { font-family: var(--font-mono); width: 82px; }
+
     input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      background: rgba(30, 41, 59, 0.9);
-      height: 5px;
-      border-radius: 999px;
-      outline: none;
+      -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
+      background: rgba(30, 41, 59, 0.95); border-radius: 99px; outline: none;
     }
     input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 13px;
-      height: 13px;
-      border-radius: 50%;
-      background: #06b6d4;
-      cursor: pointer;
+      -webkit-appearance: none; appearance: none; width: 12px; height: 12px;
+      border-radius: 50%; background: var(--cyan); cursor: pointer;
       box-shadow: 0 0 8px rgba(6, 182, 212, 0.8);
     }
 
-    /* Pulse dot animation */
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.82); }
+    /* Sidebars */
+    .sidebar {
+      position: fixed; top: 54px; bottom: 12px; z-index: 20;
+      border-radius: 12px; display: flex; flex-direction: column; overflow: hidden;
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     }
-    .pulse-dot {
-      animation: pulseDot 1.8s infinite ease-in-out;
+    .sidebar-left { left: 12px; width: 290px; }
+    .sidebar-right { right: 12px; width: 356px; }
+    .sidebar-left.collapsed { transform: translateX(-110%); }
+    .sidebar-right.collapsed { transform: translateX(110%); }
+    .sidebar-body { padding: 12px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+
+    .section { padding-top: 10px; border-top: 1px solid rgba(51, 65, 85, 0.55); }
+    .section:first-child { padding-top: 0; border-top: 0; }
+    .section-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+      margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 6px; border-radius: 6px; cursor: pointer; transition: background 0.12s;
+    }
+    .toggle-row:hover { background: rgba(30, 41, 59, 0.6); }
+    .toggle-row input { accent-color: var(--cyan); width: 14px; height: 14px; cursor: pointer; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .card {
+      background: var(--bg-card); border: 1px solid rgba(51, 65, 85, 0.65);
+      border-radius: 8px; padding: 7px 8px; font-family: var(--font-mono);
+    }
+    .card-label { font-size: 9px; color: var(--text-muted); margin-bottom: 2px; font-family: var(--font-sans); }
+    .card-val { font-size: 11px; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-sub { font-size: 9px; color: var(--text-muted); margin-top: 1px; }
+
+    /* Real 3D Downward UAV Camera Canvas Container */
+    .cam-frame {
+      position: relative; width: 100%; aspect-ratio: 4 / 3;
+      border-radius: 9px; overflow: hidden;
+      border: 1px solid rgba(6, 182, 212, 0.4);
+      background: #020617;
+    }
+    #drone-cam-canvas { width: 100%; height: 100%; display: block; }
+
+    /* Semantic Object Table */
+    .table-wrap {
+      background: var(--bg-card); border: 1px solid rgba(51, 65, 85, 0.65);
+      border-radius: 8px; overflow: hidden; flex: 1; display: flex; flex-direction: column; min-height: 140px;
+    }
+    .table-scroll { overflow-y: auto; max-height: 220px; }
+    table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 10px; }
+    thead { background: rgba(30, 41, 59, 0.95); color: var(--text-muted); position: sticky; top: 0; z-index: 2; }
+    th, td { padding: 5px 6px; text-align: left; }
+    tbody tr { border-top: 1px solid rgba(30, 41, 59, 0.85); cursor: pointer; transition: background 0.12s; }
+    tbody tr:hover { background: rgba(6, 182, 212, 0.14); }
+
+    /* Loading Overlay */
+    #loading-overlay {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(11, 17, 32, 0.88);
+      backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.3s ease;
+    }
+    #loading-overlay.hidden { opacity: 0; pointer-events: none; }
+    .loading-card {
+      width: 380px; max-width: 92vw; padding: 20px; border-radius: 14px;
+    }
+    .progress-bar-bg {
+      width: 100%; height: 6px; background: rgba(30, 41, 59, 0.95);
+      border-radius: 99px; overflow: hidden; margin-top: 5px;
+    }
+    .progress-bar-fill {
+      height: 100%; width: 0%; border-radius: 99px;
+      background: linear-gradient(90deg, #06b6d4, #10b981);
+      transition: width 0.2s ease;
+    }
+    .load-step { margin-top: 10px; }
+    .load-step-head { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; font-family: var(--font-mono); }
+
+    /* Toast */
+    #toast-container {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      z-index: 70; display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+    }
+    .toast {
+      padding: 7px 14px; border-radius: 8px; font-size: 11px; font-weight: 600;
+      background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(6, 182, 212, 0.5);
+      color: #cffafe; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      transition: all 0.25s ease;
     }
 
-    /* Sidebar transitions */
-    .sidebar-left {
-      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    .sidebar-right {
-      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    .sidebar-left.collapsed {
-      transform: translateX(-105%);
-    }
-    .sidebar-right.collapsed {
-      transform: translateX(105%);
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .pulse { animation: pulse 1.5s infinite; }
+
+    @media (max-width: 900px) {
+      .sidebar-left { width: 255px; }
+      .sidebar-right { width: 295px; }
+      .hide-sm { display: none !important; }
     }
   </style>
 </head>
-<body class="font-sans antialiased text-slate-200 bg-space">
+<body>
 
-  <!-- Fullscreen 3D Viewport Container -->
-  <div id="viewport-3d" class="fixed inset-0 w-full h-full z-0"></div>
+  <!-- Main Fullscreen 3D WebGL Viewport -->
+  <div id="viewport-3d"></div>
 
   <!-- Top Command Bar -->
-  <header class="fixed top-0 left-0 right-0 z-30 glass-panel border-t-0 border-x-0 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-    <!-- Left: Brand & Pipeline Badges -->
-    <div class="flex items-center gap-3 min-w-0">
-      <button id="btn-toggle-left" title="折叠/展开左侧控制栏" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-cyan-400 border border-slate-700/80 transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-      </button>
-      <div class="flex items-center gap-2">
-        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
-        </div>
+  <header class="topbar glass-panel">
+    <div class="topbar-group">
+      <button id="btn-toggle-left" class="btn btn-icon" title="折叠/展开左侧控制栏">☰</button>
+      <div class="brand">
+        <div class="brand-icon">✈</div>
         <div>
-          <h1 class="text-sm font-bold tracking-wide text-white leading-tight flex items-center gap-2">
-            AeroGeoSem
-            <span class="hidden sm:inline text-[10px] font-mono font-normal px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">v1.0 SIM</span>
-          </h1>
-          <p class="text-[10px] text-slate-400 hidden md:block">无人机实时地理配准三维语义重建仿真系统</p>
+          <div class="brand-title">
+            AeroGeoSem Earth-Sim
+            <span class="badge badge-cyan">REAL EARTH</span>
+            <span id="osm-status-badge" class="badge badge-emerald hide-sm">OSM 实景</span>
+          </div>
         </div>
       </div>
 
-      <!-- Pipeline Status Badges -->
-      <div class="hidden xl:flex items-center gap-1.5 ml-2 pl-3 border-l border-slate-700/80">
-        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
-          <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 pulse-dot"></span>OrthoSLAM
-        </span>
-        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>OpenREALM
-        </span>
-        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/10 text-amber-300 border border-amber-500/30">
-          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 pulse-dot"></span>GroundingDINO
-        </span>
-        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-violet-500/10 text-violet-300 border border-violet-500/30">
-          <span class="w-1.5 h-1.5 rounded-full bg-violet-400 pulse-dot"></span>FastSAM
-        </span>
+      <!-- Real-World Location Presets & Custom Lat/Lon -->
+      <select id="select-preset" title="选择真实地球地标">
+        <option value="eth">ETH Zurich Hönggerberg (aerial_mapper 发源地)</option>
+        <option value="tum">TUM Garching (OrthoSLAM 发源地)</option>
+        <option value="odaiba">Tokyo Odaiba (东京台场海滨)</option>
+        <option value="stanford">Stanford University (斯坦福大学校园)</option>
+        <option value="olympic">Beijing Olympic Park (北京奥林匹克公园)</option>
+      </select>
+      <div class="topbar-group hide-sm" style="gap:4px;">
+        <input id="input-lat" type="number" step="0.0001" value="47.4083" title="纬度 Latitude" />
+        <input id="input-lon" type="number" step="0.0001" value="8.5072" title="经度 Longitude" />
+        <button id="btn-load-area" class="btn btn-cyan">🌍 加载区域</button>
       </div>
     </div>
 
-    <!-- Center: Playback & Mission Controls -->
-    <div class="flex items-center gap-2 flex-wrap">
-      <button id="btn-play-pause" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-medium flex items-center gap-1.5 transition">
-        <span id="icon-play-pause">⏸</span>
-        <span id="label-play-pause">暂停</span>
-      </button>
-      <button id="btn-reset" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition">
-        ↺ 重置
-      </button>
-
-      <!-- Speed Selector -->
-      <select id="select-speed" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-cyan-300 focus:outline-none focus:border-cyan-500">
+    <!-- Playback & Flight Controls -->
+    <div class="topbar-group">
+      <button id="btn-play" class="btn btn-cyan">⏸ 暂停</button>
+      <button id="btn-reset" class="btn">↺ 重置</button>
+      <select id="select-pattern" title="飞行航线">
+        <option value="lawnmower">往复测绘航线 (Lawn-mower)</option>
+        <option value="orbit">环绕侦察 (Orbit)</option>
+        <option value="figure8">8字航线 (Figure-8)</option>
+      </select>
+      <select id="select-speed" title="仿真倍速">
         <option value="0.5">0.5x</option>
         <option value="1" selected>1.0x</option>
         <option value="2">2.0x</option>
         <option value="4">4.0x</option>
       </select>
-
-      <!-- Flight Pattern Selector -->
-      <select id="select-pattern" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
-        <option value="lawnmower" selected>航线: 往复网格 (Lawnmower)</option>
-        <option value="orbit">航线: 周界环绕 (Perimeter Orbit)</option>
-        <option value="figure8">航线: 8字巡检 (Figure-8)</option>
-      </select>
-
-      <!-- Timeline Scrubber -->
-      <div class="hidden sm:flex items-center gap-2 bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-700/80">
-        <span class="text-[10px] font-mono text-slate-400">进度</span>
-        <input id="timeline-scrubber" type="range" min="0" max="1000" value="0" class="w-24 md:w-32" />
-        <span id="timeline-pct" class="text-[11px] font-mono text-cyan-400 w-9 text-right">0%</span>
-      </div>
-
-      <button id="btn-toggle-right" title="折叠/展开右侧遥测栏" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-cyan-400 border border-slate-700/80 transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-      </button>
+      <button id="btn-toggle-right" class="btn btn-icon" title="折叠/展开右侧机载视窗">📊</button>
     </div>
   </header>
 
   <!-- Left Control Panel -->
-  <aside id="panel-left" class="sidebar-left fixed top-14 left-3 bottom-3 w-72 z-20 glass-panel rounded-xl flex flex-col overflow-hidden">
-    <div class="p-3 overflow-y-auto flex-1 space-y-4">
+  <aside id="panel-left" class="sidebar sidebar-left glass-panel">
+    <div class="sidebar-body">
 
-      <!-- Section 1: GroundingDINO Open-Vocabulary Prompt -->
-      <div>
-        <div class="flex items-center justify-between mb-1.5">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-            GroundingDINO 开放词汇提示词
-          </h2>
+      <!-- Flight Parameters -->
+      <div class="section">
+        <div class="section-title" style="color: var(--cyan-light);">
+          <span><span class="dot" style="background:var(--cyan-light);"></span> 无人机飞行与定位 (OrthoSLAM)</span>
         </div>
-        <div class="flex gap-1.5">
-          <input id="input-prompt" type="text"
-            value="building, vehicle, solar panel, helipad, tree, storage tank"
-            placeholder="输入英文类别，逗号分隔..."
-            class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700 text-xs font-mono text-slate-200 focus:outline-none focus:border-amber-400" />
-          <button id="btn-apply-prompt" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-medium transition">
-            应用
-          </button>
+        <div style="margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); margin-bottom:3px;">
+            <span>航高 AGL (相对地面)</span>
+            <span id="val-alt-agl" style="font-family:var(--font-mono); color:var(--cyan-light);">65 m</span>
+          </div>
+          <input id="slider-alt" type="range" min="35" max="130" value="65" />
         </div>
-        <!-- Quick Category Chips -->
-        <div id="category-chips" class="flex flex-wrap gap-1.5 mt-2"></div>
-      </div>
-
-      <!-- Section 2: Layer Visibility Toggles -->
-      <div class="pt-3 border-t border-slate-800">
-        <h2 class="text-xs font-semibold uppercase tracking-wider text-cyan-400 mb-2 flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-          三维图层与算法可视化
-        </h2>
-        <div class="space-y-1.5 text-xs">
-          <label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer">
-            <span class="text-slate-300">先验正射底图 (Prior Orthophoto)</span>
-            <input type="checkbox" id="toggle-ortho" checked class="accent-cyan-500 w-3.5 h-3.5" />
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer">
-            <span class="text-slate-300">OrthoSLAM 轨迹与匹配射线</span>
-            <input type="checkbox" id="toggle-orthoslam" checked class="accent-cyan-500 w-3.5 h-3.5" />
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer">
-            <span class="text-slate-300">原始 GNSS 漂移对比 (Drift)</span>
-            <input type="checkbox" id="toggle-drift" checked class="accent-amber-500 w-3.5 h-3.5" />
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer">
-            <span class="text-slate-300">OpenREALM 增量稠密点云</span>
-            <input type="checkbox" id="toggle-pointcloud" checked class="accent-emerald-500 w-3.5 h-3.5" />
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer">
-            <span class="text-slate-300">OpenREALM 增量 DSM 表面网格</span>
-            <input type="checkbox" id="toggle-dsm" checked class="accent-emerald-500 w-3.5 h-3.5" />
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer">
-            <span class="text-slate-300">FastSAM 3D 语义着色</span>
-            <input type="checkbox" id="toggle-semantic-color" checked class="accent-violet-500 w-3.5 h-3.5" />
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer">
-            <span class="text-slate-300">GroundingDINO 3D 检测框</span>
-            <input type="checkbox" id="toggle-bboxes" checked class="accent-amber-500 w-3.5 h-3.5" />
-          </label>
+        <div class="grid-2" style="margin-top:6px;">
+          <div class="card">
+            <div class="card-label">OrthoSLAM RMSE</div>
+            <div id="tel-rmse" class="card-val" style="color:var(--emerald);">0.12 m</div>
+            <div id="tel-gnss-drift" class="card-sub">GNSS 漂移: 2.4m</div>
+          </div>
+          <div class="card">
+            <div class="card-label">正射特征匹配点</div>
+            <div id="tel-matches" class="card-val" style="color:var(--cyan-light);">142 pts</div>
+            <div class="card-sub">Esri 先验配准</div>
+          </div>
         </div>
       </div>
 
-      <!-- Section 3: Camera Presets -->
-      <div class="pt-3 border-t border-slate-800">
-        <h2 class="text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-2 flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          视角控制 (Camera Presets)
-        </h2>
-        <div class="grid grid-cols-2 gap-1.5 text-xs">
-          <button data-cam="free" class="cam-preset-btn px-2 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-medium transition">自由轨道 Orbit</button>
-          <button data-cam="follow" class="cam-preset-btn px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">跟随无人机 UAV</button>
-          <button data-cam="top" class="cam-preset-btn px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">正射俯视 Ortho</button>
-          <button data-cam="reset" class="cam-preset-btn px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">重置视角 Reset</button>
+      <!-- OpenREALM Reconstruction Controls -->
+      <div class="section">
+        <div class="section-title" style="color: var(--emerald);">
+          <span><span class="dot" style="background:var(--emerald);"></span> 增量三维重建 (OpenREALM)</span>
+        </div>
+        <div style="margin-bottom:8px;">
+          <div class="card-label" style="margin-bottom:4px;">点云着色模式</div>
+          <select id="select-pc-color" style="width:100%;">
+            <option value="rgb" selected>真实影像 RGB (Esri Satellite)</option>
+            <option value="dsm">高程 DSM 热力图 (Elevation)</option>
+            <option value="semantic">FastSAM 语义标签色 (Semantic)</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-label">重建覆盖率</div>
+            <div id="tel-cov" class="card-val" style="color:var(--emerald);">0.0%</div>
+          </div>
+          <div class="card">
+            <div class="card-label">稠密点云数量</div>
+            <div id="tel-pts" class="card-val" style="color:var(--cyan-light);">0</div>
+          </div>
         </div>
       </div>
 
-      <!-- Section 4: Data I/O -->
-      <div class="pt-3 border-t border-slate-800">
-        <h2 class="text-xs font-semibold uppercase tracking-wider text-violet-400 mb-2 flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-violet-400"></span>
-          数据导入与地理导出 (Data I/O)
-        </h2>
-        <div class="space-y-1.5">
-          <input type="file" id="file-import-json" accept=".json" class="hidden" />
-          <button id="btn-import-json" class="w-full px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600/80 text-xs font-medium flex items-center justify-center gap-1.5 transition">
-            <span>📂</span> 导入真实 Pipeline JSON
-          </button>
-          <button id="btn-export-geojson" class="w-full px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-medium flex items-center justify-center gap-1.5 transition">
-            <span>🌍</span> 导出 WGS84 GeoJSON
-          </button>
+      <!-- GroundingDINO + FastSAM Prompt Controls -->
+      <div class="section">
+        <div class="section-title" style="color: var(--amber);">
+          <span><span class="dot" style="background:var(--amber);"></span> 开放词汇感知 (DINO + FastSAM)</span>
         </div>
+        <div style="display:flex; gap:5px; margin-bottom:8px;">
+          <input id="input-prompt" type="text" style="flex:1; font-family:var(--font-mono);"
+            value="building, vehicle, parking, sports field, vegetation, water" />
+          <button id="btn-apply-prompt" class="btn btn-amber">应用</button>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); margin-bottom:3px;">
+            <span>置信度阈值 (Confidence)</span>
+            <span id="val-conf-thresh" style="font-family:var(--font-mono); color:var(--amber);">0.45</span>
+          </div>
+          <input id="slider-conf" type="range" min="20" max="90" value="45" />
+        </div>
+      </div>
+
+      <!-- Layer Visibility -->
+      <div class="section">
+        <div class="section-title" style="color: #cbd5e1;">
+          <span><span class="dot" style="background:#94a3b8;"></span> 三维图层显示控制</span>
+        </div>
+        <label class="toggle-row"><span>Esri 正射底图 + AWS 真实地形</span><input type="checkbox" id="chk-terrain" checked /></label>
+        <label class="toggle-row"><span>OSM 真实三维建筑与地物</span><input type="checkbox" id="chk-osm" checked /></label>
+        <label class="toggle-row"><span>OrthoSLAM 轨迹与匹配射线</span><input type="checkbox" id="chk-slam" checked /></label>
+        <label class="toggle-row"><span>单点 GNSS 漂移轨迹对比</span><input type="checkbox" id="chk-drift" checked /></label>
+        <label class="toggle-row"><span>OpenREALM 增量稠密点云</span><input type="checkbox" id="chk-pc" checked /></label>
+        <label class="toggle-row"><span>OpenREALM 增量 DSM 网格</span><input type="checkbox" id="chk-dsm" checked /></label>
+        <label class="toggle-row"><span>3D 语义包围盒与标签</span><input type="checkbox" id="chk-bbox" checked /></label>
+      </div>
+
+      <!-- Camera & GeoJSON Export -->
+      <div class="section">
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button data-cam="free" class="btn btn-cyan cam-btn">自由轨道</button>
+          <button data-cam="follow" class="btn cam-btn">跟随无人机</button>
+          <button data-cam="top" class="btn cam-btn">正射俯视</button>
+          <button data-cam="reset" class="btn cam-btn">重置视角</button>
+        </div>
+        <button id="btn-export-geojson" class="btn btn-emerald" style="width:100%;">🌍 导出 WGS84 GeoJSON (RFC 7946)</button>
       </div>
 
     </div>
   </aside>
 
-  <!-- Right Telemetry & Perception Panel -->
-  <aside id="panel-right" class="sidebar-right fixed top-14 right-3 bottom-3 w-80 sm:w-88 z-20 glass-panel rounded-xl flex flex-col overflow-hidden">
-    <div class="p-3 overflow-y-auto flex-1 space-y-3">
+  <!-- Right Panel: REAL 3D Downward UAV Camera + Telemetry + Geo-Object Table -->
+  <aside id="panel-right" class="sidebar sidebar-right glass-panel">
+    <div class="sidebar-body">
 
-      <!-- Live 2D Nadir Camera Feed -->
-      <div>
-        <div class="flex items-center justify-between mb-1.5">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-red-500 pulse-dot"></span>
-            机载下视相机 (FastSAM + DINO)
-          </h2>
-          <span class="text-[10px] font-mono text-slate-400">NADIR 90° · 640×480</span>
+      <!-- Real 3D Downward UAV Camera Feed -->
+      <div class="section">
+        <div class="section-title" style="color: var(--cyan-light);">
+          <span><span class="dot pulse" style="background:var(--red);"></span> 机载真下视 3D 光学相机 (NADIR)</span>
+          <span style="font-family:var(--font-mono); font-size:9px; color:var(--text-muted);">LAYER-0 + DINO/SAM</span>
         </div>
-        <div class="relative rounded-lg overflow-hidden border border-cyan-500/30 bg-slate-950 aspect-[4/3]">
-          <canvas id="nadir-canvas" width="320" height="240" class="w-full h-full block"></canvas>
-          <!-- HUD Crosshair Overlay -->
-          <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div class="w-6 h-6 border border-cyan-400/50 rounded-full flex items-center justify-center">
-              <div class="w-1 h-1 bg-cyan-400 rounded-full"></div>
-            </div>
-          </div>
-          <div class="pointer-events-none absolute bottom-1 left-1.5 right-1.5 flex justify-between text-[9px] font-mono text-cyan-300/90 bg-slate-950/60 px-1.5 py-0.5 rounded">
-            <span id="hud-kf">KF #000</span>
-            <span id="hud-det-count">DET: 0</span>
-          </div>
+        <div class="cam-frame">
+          <canvas id="drone-cam-canvas" width="400" height="300"></canvas>
         </div>
       </div>
 
-      <!-- Real-time Telemetry Grid -->
-      <div class="pt-2 border-t border-slate-800">
-        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">实时遥测与重建状态 (Telemetry)</h2>
-        <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
-          <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-800">
-            <div class="text-[9px] text-slate-400">WGS84 纬度 / 经度</div>
-            <div id="tel-latlon" class="text-cyan-300 font-semibold truncate">35.65803° N</div>
-            <div id="tel-lon" class="text-cyan-300/80 text-[10px] truncate">139.70164° E</div>
+      <!-- Live WGS84 Telemetry -->
+      <div class="section">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-label">真实 WGS84 坐标</div>
+            <div id="tel-lat" class="card-val" style="color:var(--cyan-light);">47.40830° N</div>
+            <div id="tel-lon" class="card-sub">8.50720° E</div>
           </div>
-          <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-800">
-            <div class="text-[9px] text-slate-400">海拔 / 姿态 (Y/P/R)</div>
-            <div id="tel-alt" class="text-emerald-300 font-semibold">87.0 m MSL</div>
-            <div id="tel-att" class="text-slate-300 text-[10px]">0° / 0° / 0°</div>
+          <div class="card">
+            <div class="card-label">海拔 MSL / 姿态 (Y/P/R)</div>
+            <div id="tel-alt" class="card-val" style="color:var(--emerald);">510.2 m</div>
+            <div id="tel-att" class="card-sub">0° / 0.0° / 0.0°</div>
           </div>
-          <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-800">
-            <div class="text-[9px] text-slate-400">OrthoSLAM ATE RMSE</div>
-            <div id="tel-ate" class="text-amber-300 font-semibold">0.14 m <span class="text-[9px] text-slate-500">(GNSS: 2.8m)</span></div>
-          </div>
-          <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-800">
-            <div class="text-[9px] text-slate-400">OpenREALM 重建覆盖</div>
-            <div id="tel-cov" class="text-emerald-400 font-semibold">0.0% · 0 pts</div>
-          </div>
-        </div>
-        <!-- Module Latencies -->
-        <div class="mt-1.5 grid grid-cols-4 gap-1 font-mono text-[9px] text-center">
-          <div class="bg-slate-900/70 py-1 rounded border border-slate-800 text-cyan-300">SLAM <span id="lat-slam">14</span>ms</div>
-          <div class="bg-slate-900/70 py-1 rounded border border-slate-800 text-emerald-300">REALM <span id="lat-realm">28</span>ms</div>
-          <div class="bg-slate-900/70 py-1 rounded border border-slate-800 text-amber-300">DINO <span id="lat-dino">42</span>ms</div>
-          <div class="bg-slate-900/70 py-1 rounded border border-slate-800 text-violet-300">SAM <span id="lat-sam">19</span>ms</div>
         </div>
       </div>
 
       <!-- Georeferenced Semantic Objects Table -->
-      <div class="pt-2 border-t border-slate-800 flex-1 flex flex-col min-h-0">
-        <div class="flex items-center justify-between mb-1.5">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-violet-400">
-            地理配准语义目标 (<span id="obj-table-count">0</span>)
-          </h2>
-          <span class="text-[10px] text-slate-400">点击定位目标</span>
+      <div class="section" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+        <div class="section-title" style="color: var(--violet);">
+          <span><span class="dot" style="background:var(--violet);"></span> 地理配准语义目标 (<span id="obj-count">0</span>)</span>
+          <span style="font-size:9px; color:var(--text-muted); font-weight:400;">点击行聚焦目标</span>
         </div>
-        <div class="bg-slate-900/70 rounded-lg border border-slate-800 overflow-hidden">
-          <div class="max-h-52 overflow-y-auto">
-            <table class="w-full text-left border-collapse text-[10px] font-mono">
-              <thead class="bg-slate-800/90 text-slate-400 sticky top-0">
+        <div class="table-wrap">
+          <div class="table-scroll">
+            <table>
+              <thead>
                 <tr>
-                  <th class="py-1.5 px-2">类别 / 置信度</th>
-                  <th class="py-1.5 px-1.5">WGS84 坐标</th>
-                  <th class="py-1.5 px-1.5 text-right">高程/帧</th>
+                  <th>ID / 类别</th>
+                  <th>置信/帧</th>
+                  <th>WGS84 坐标</th>
+                  <th style="text-align:right;">高度</th>
                 </tr>
               </thead>
-              <tbody id="semantic-table-body" class="divide-y divide-slate-800/80">
-                <tr>
-                  <td colspan="3" class="py-4 text-center text-slate-500">等待无人机扫描重建目标...</td>
-                </tr>
+              <tbody id="geo-table-body">
+                <tr><td colspan="4" style="text-align:center; padding:18px; color:var(--text-muted);">等待无人机扫描发现真实地物...</td></tr>
               </tbody>
             </table>
           </div>
@@ -388,8 +438,33 @@
     </div>
   </aside>
 
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2"></div>
+  <!-- Real-Earth Loading Overlay -->
+  <div id="loading-overlay">
+    <div class="loading-card glass-panel">
+      <div style="font-size:14px; font-weight:700; color:#fff; display:flex; align-items:center; gap:8px;">
+        <span>🌍</span> 正在构建真实地球三维仿真场景
+      </div>
+      <div id="load-location-name" style="font-size:11px; color:var(--cyan-light); font-family:var(--font-mono); margin-top:4px;">
+        ETH Zurich Hönggerberg (47.4083, 8.5072)
+      </div>
+
+      <div class="load-step">
+        <div class="load-step-head"><span>1. Esri World Imagery 正射瓦片 (5×5, z=18)</span><span id="prog-esri-txt">0%</span></div>
+        <div class="progress-bar-bg"><div id="prog-esri" class="progress-bar-fill"></div></div>
+      </div>
+      <div class="load-step">
+        <div class="load-step-head"><span>2. AWS Terrarium 真实高程 DEM (z=14)</span><span id="prog-dem-txt">0%</span></div>
+        <div class="progress-bar-bg"><div id="prog-dem" class="progress-bar-fill"></div></div>
+      </div>
+      <div class="load-step">
+        <div class="load-step-head"><span>3. OpenStreetMap Overpass 真实建筑与路网</span><span id="prog-osm-txt">0%</span></div>
+        <div class="progress-bar-bg"><div id="prog-osm" class="progress-bar-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container"></div>
 
   <!-- Main Modular Application Script -->
   <script type="module">
@@ -397,401 +472,644 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     /* =========================================================================
-     * 1. GLOBAL CONFIGURATION & SEMANTIC PALETTE
+     * 1. CONSTANTS, PRESETS & UTILITIES
      * ========================================================================= */
-    const WORLD_SIZE = 200; // 200m x 200m survey area (-100 to +100)
-    const HALF_WORLD = WORLD_SIZE / 2;
-
-    const SEMANTIC_CATEGORIES = {
-      'building':     { color: '#38bdf8', hex: 0x38bdf8, label: '建筑物', bg: 'rgba(56, 189, 248, 0.28)' },
-      'vehicle':      { color: '#f59e0b', hex: 0xf59e0b, label: '车辆',   bg: 'rgba(245, 158, 11, 0.35)' },
-      'solar panel':  { color: '#a855f7', hex: 0xa855f7, label: '光伏板', bg: 'rgba(168, 85, 247, 0.32)' },
-      'helipad':      { color: '#ec4899', hex: 0xec4899, label: '停机坪', bg: 'rgba(236, 72, 153, 0.32)' },
-      'tree':         { color: '#10b981', hex: 0x10b981, label: '树木',   bg: 'rgba(16, 185, 129, 0.30)' },
-      'storage tank': { color: '#ef4444', hex: 0xef4444, label: '储罐',   bg: 'rgba(239, 68, 68, 0.30)' },
+    const PRESETS = {
+      eth:      { name: 'ETH Zurich Hönggerberg', lat: 47.4083, lon: 8.5072 },
+      tum:      { name: 'TUM Garching',           lat: 48.2625, lon: 11.6680 },
+      odaiba:   { name: 'Tokyo Odaiba',           lat: 35.6295, lon: 139.7758 },
+      stanford: { name: 'Stanford University',    lat: 37.4275, lon: -122.1697 },
+      olympic:  { name: 'Beijing Olympic Park',   lat: 39.9929, lon: 116.3910 },
     };
 
-    /**
-     * Utility: Show non-blocking toast notification
-     */
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
+    const SEMANTIC_STYLE = {
+      'building':     { color: '#38bdf8', hex: 0x38bdf8, fill: 'rgba(56, 189, 248, 0.28)' },
+      'vehicle':      { color: '#f59e0b', hex: 0xf59e0b, fill: 'rgba(245, 158, 11, 0.36)' },
+      'parking':      { color: '#a855f7', hex: 0xa855f7, fill: 'rgba(168, 85, 247, 0.25)' },
+      'sports field': { color: '#ec4899', hex: 0xec4899, fill: 'rgba(236, 72, 153, 0.26)' },
+      'vegetation':   { color: '#10b981', hex: 0x10b981, fill: 'rgba(16, 185, 129, 0.26)' },
+      'water':        { color: '#0ea5e9', hex: 0x0ea5e9, fill: 'rgba(14, 165, 233, 0.30)' },
+    };
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-container');
       const el = document.createElement('div');
-      const colors = {
-        info: 'bg-slate-900/95 border-cyan-500/50 text-cyan-200',
-        success: 'bg-slate-900/95 border-emerald-500/50 text-emerald-200',
-        error: 'bg-slate-900/95 border-red-500/50 text-red-200',
-      };
-      el.className = `px-4 py-2 rounded-lg border text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
-      el.textContent = message;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(8px)';
-        setTimeout(() => el.remove(), 300);
-      }, 2800);
+      el.className = 'toast';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 260); }, 2800);
+    }
+
+    /** Assign a Three.js layer recursively to an Object3D hierarchy */
+    function setLayerRecursive(obj, layer) {
+      obj.layers.set(layer);
+      obj.traverse(child => child.layers.set(layer));
+    }
+
+    /** Safely dispose all geometries, materials, and textures in a Three.js Group */
+    function disposeGroup(group) {
+      group.traverse(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach(m => {
+            if (m.map) m.map.dispose();
+            m.dispose();
+          });
+        }
+      });
+      while (group.children.length > 0) group.remove(group.children[0]);
     }
 
     /* =========================================================================
-     * 2. GEOPROJECTION MODULE (Local ENU <-> WGS84)
-     *    Three.js Convention: +X = East, +Y = Up, -Z = North
+     * 2. GEO ENGINE (Exact Web Mercator <-> WGS84 <-> Local ENU)
+     *    Three.js Convention: +X = East, +Y = Up, +Z = South (-Z = North)
      * ========================================================================= */
-    class GeoProjection {
-      constructor(originLat = 35.658034, originLon = 139.701636, originAlt = 45.0) {
-        this.originLat = originLat;
-        this.originLon = originLon;
-        this.originAlt = originAlt;
-        this.R_EARTH = 6378137.0; // WGS84 semi-major axis (meters)
+    class GeoEngine {
+      constructor(centerLat, centerLon, zoom = 18, gridSize = 5) {
+        this.zoom = zoom;
+        this.gridSize = gridSize; // 5x5 tiles
+        this.halfGrid = Math.floor(gridSize / 2); // 2
+
+        this.centerTileX = Math.floor(GeoEngine.lon2tile(centerLon, zoom));
+        this.centerTileY = Math.floor(GeoEngine.lat2tile(centerLat, zoom));
+        this.minTileX = this.centerTileX - this.halfGrid;
+        this.minTileY = this.centerTileY - this.halfGrid;
+
+        // Exact geographic bounds of the 5x5 tile mosaic
+        this.westLon  = GeoEngine.tile2lon(this.minTileX, zoom);
+        this.eastLon  = GeoEngine.tile2lon(this.minTileX + gridSize, zoom);
+        this.northLat = GeoEngine.tile2lat(this.minTileY, zoom);
+        this.southLat = GeoEngine.tile2lat(this.minTileY + gridSize, zoom);
+
+        this.originLat = (this.northLat + this.southLat) * 0.5;
+        this.originLon = (this.westLon + this.eastLon) * 0.5;
+        this.baseAltitude = 0;
+
+        // Exact physical meter span of the 5x5 tile mosaic at originLat
+        const originLatRad = this.originLat * Math.PI / 180;
+        this.spanMeters = (gridSize / Math.pow(2, zoom)) * 40075016.686 * Math.cos(originLatRad);
       }
 
-      /** Convert Three.js local coordinates (x=East, y=Up, z=-North) to WGS84 */
-      localToWGS84(x, y, z) {
-        const east = x;
-        const north = -z;
-        const up = y;
-        const dLat = (north / this.R_EARTH) * (180 / Math.PI);
-        const dLon = (east / (this.R_EARTH * Math.cos(this.originLat * Math.PI / 180))) * (180 / Math.PI);
+      static lon2tile(lon, z) { return ((lon + 180) / 360) * Math.pow(2, z); }
+      static lat2tile(lat, z) {
+        const rad = lat * Math.PI / 180;
+        return ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * Math.pow(2, z);
+      }
+      static tile2lon(x, z) { return (x / Math.pow(2, z)) * 360 - 180; }
+      static tile2lat(y, z) {
+        const n = Math.PI - (2 * Math.PI * y) / Math.pow(2, z);
+        return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+      }
+
+      /** WGS84 (lat, lon) -> Web Mercator normalized (u, v) in [0, 1] across the 5x5 mosaic */
+      wgs84ToUV(lat, lon) {
+        const u = (GeoEngine.lon2tile(lon, this.zoom) - this.minTileX) / this.gridSize;
+        const v = (GeoEngine.lat2tile(lat, this.zoom) - this.minTileY) / this.gridSize;
+        return { u, v };
+      }
+
+      /** Normalized (u, v) -> Local Three.js (x=East, z=South) */
+      uvToLocalXZ(u, v) {
         return {
-          lat: this.originLat + dLat,
-          lon: this.originLon + dLon,
-          alt: this.originAlt + up,
+          x: (u - 0.5) * this.spanMeters,
+          z: (v - 0.5) * this.spanMeters,
         };
       }
 
-      /** Convert WGS84 to Three.js local coordinates */
-      wgs84ToLocal(lat, lon, alt) {
-        const north = (lat - this.originLat) * (Math.PI / 180) * this.R_EARTH;
-        const east = (lon - this.originLon) * (Math.PI / 180) * this.R_EARTH * Math.cos(this.originLat * Math.PI / 180);
-        const up = alt - this.originAlt;
-        return new THREE.Vector3(east, up, -north);
+      /** Local Three.js (x, z) -> Normalized (u, v) */
+      localXZToUV(x, z) {
+        return {
+          u: x / this.spanMeters + 0.5,
+          v: z / this.spanMeters + 0.5,
+        };
+      }
+
+      /** WGS84 (lat, lon, alt) -> Local Three.js Vector3 */
+      wgs84ToLocal(lat, lon, alt = this.baseAltitude) {
+        const { u, v } = this.wgs84ToUV(lat, lon);
+        const { x, z } = this.uvToLocalXZ(u, v);
+        return new THREE.Vector3(x, alt - this.baseAltitude, z);
+      }
+
+      /** Local Three.js (x, y, z) -> Exact WGS84 (lat, lon, alt) */
+      localToWGS84(x, y, z) {
+        const { u, v } = this.localXZToUV(x, z);
+        const tileX = this.minTileX + u * this.gridSize;
+        const tileY = this.minTileY + v * this.gridSize;
+        return {
+          lat: GeoEngine.tile2lat(tileY, this.zoom),
+          lon: GeoEngine.tile2lon(tileX, this.zoom),
+          alt: this.baseAltitude + y,
+        };
       }
     }
 
     /* =========================================================================
-     * 3. SYNTHETIC WORLD GENERATOR (200m x 200m Site + Procedural Orthophoto)
+     * 3. REAL EARTH LOADER (Esri Satellite + AWS Terrarium DEM + OSM Overpass)
      * ========================================================================= */
-    class SyntheticWorldGenerator {
-      constructor() {
-        this.objects = [];
-        this.orthoCanvas = document.createElement('canvas');
-        this.orthoCanvas.width = 1024;
-        this.orthoCanvas.height = 1024;
-        this.generateObjects();
-        this.renderPriorOrthophoto();
+    class RealEarthLoader {
+      constructor(geo) {
+        this.geo = geo;
+        this.esriCanvas = document.createElement('canvas');
+        this.esriCanvas.width = 1280;  // 5 * 256
+        this.esriCanvas.height = 1280;
+        this.esriPixels = null;
+
+        this.demGridRes = 96;
+        this.demHeights = new Float32Array((this.demGridRes + 1) * (this.demGridRes + 1));
+        this.osmObjects = [];
+        this.osmRoads = [];
+        this.usedOsmFallback = false;
       }
 
-      /** Deterministic pseudo-random helper for reproducible layouts */
-      seededRandom(seed) {
-        let s = seed % 2147483647;
-        if (s <= 0) s += 2147483646;
-        return () => {
-          s = (s * 16807) % 2147483647;
-          return (s - 1) / 2147483646;
-        };
+      setProgress(id, pct) {
+        document.getElementById(`prog-${id}`).style.width = `${pct}%`;
+        document.getElementById(`prog-${id}-txt`).textContent = `${Math.round(pct)}%`;
       }
 
-      generateObjects() {
-        const rand = this.seededRandom(4207);
+      loadImageCORS(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error(`Failed to load ${url}`));
+          img.src = url;
+        });
+      }
+
+      /** Step 1: Fetch 5x5 Esri World Imagery tiles at z=18 */
+      async loadEsriSatellite() {
+        const ctx = this.esriCanvas.getContext('2d', { willReadFrequently: true });
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 0, 1280, 1280);
+
+        const total = this.geo.gridSize * this.geo.gridSize;
+        let done = 0;
+        const tasks = [];
+
+        for (let dy = 0; dy < this.geo.gridSize; dy++) {
+          for (let dx = 0; dx < this.geo.gridSize; dx++) {
+            const tx = this.geo.minTileX + dx;
+            const ty = this.geo.minTileY + dy;
+            const url = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${this.geo.zoom}/${ty}/${tx}`;
+            tasks.push(
+              this.loadImageCORS(url)
+                .then(img => { ctx.drawImage(img, dx * 256, dy * 256, 256, 256); })
+                .catch(() => {
+                  // Subtle grid fallback if a single tile fails
+                  ctx.fillStyle = '#1e293b';
+                  ctx.fillRect(dx * 256, dy * 256, 256, 256);
+                })
+                .finally(() => {
+                  done++;
+                  this.setProgress('esri', (done / total) * 100);
+                })
+            );
+          }
+        }
+        await Promise.all(tasks);
+        this.esriPixels = ctx.getImageData(0, 0, 1280, 1280).data;
+      }
+
+      /** Sample true Esri satellite RGB at normalized (u, v) in [0, 1] */
+      sampleEsriRGB(u, v) {
+        if (!this.esriPixels) return [0.3, 0.4, 0.5];
+        const px = Math.min(1279, Math.max(0, Math.floor(u * 1279)));
+        const py = Math.min(1279, Math.max(0, Math.floor(v * 1279)));
+        const idx = (py * 1280 + px) * 4;
+        return [
+          this.esriPixels[idx] / 255,
+          this.esriPixels[idx + 1] / 255,
+          this.esriPixels[idx + 2] / 255,
+        ];
+      }
+
+      /** Step 2: Fetch AWS Terrarium DEM tiles at z=14 and bilinearly interpolate */
+      async loadTerrariumDEM() {
+        const demZ = 14;
+        const minTX = Math.floor(GeoEngine.lon2tile(this.geo.westLon, demZ));
+        const maxTX = Math.floor(GeoEngine.lon2tile(this.geo.eastLon, demZ));
+        const minTY = Math.floor(GeoEngine.lat2tile(this.geo.northLat, demZ));
+        const maxTY = Math.floor(GeoEngine.lat2tile(this.geo.southLat, demZ));
+
+        const cols = maxTX - minTX + 1;
+        const rows = maxTY - minTY + 1;
+        const demCanvas = document.createElement('canvas');
+        demCanvas.width = cols * 256;
+        demCanvas.height = rows * 256;
+        const ctx = demCanvas.getContext('2d', { willReadFrequently: true });
+
+        let loadedAny = false;
+        let done = 0;
+        const total = cols * rows;
+        const tasks = [];
+
+        for (let ty = minTY; ty <= maxTY; ty++) {
+          for (let tx = minTX; tx <= maxTX; tx++) {
+            const url = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${demZ}/${tx}/${ty}.png`;
+            tasks.push(
+              this.loadImageCORS(url)
+                .then(img => {
+                  ctx.drawImage(img, (tx - minTX) * 256, (ty - minTY) * 256, 256, 256);
+                  loadedAny = true;
+                })
+                .catch(() => {})
+                .finally(() => {
+                  done++;
+                  this.setProgress('dem', (done / total) * 100);
+                })
+            );
+          }
+        }
+        await Promise.all(tasks);
+
+        const res = this.demGridRes;
+        if (loadedAny) {
+          const imgData = ctx.getImageData(0, 0, demCanvas.width, demCanvas.height).data;
+          const W = demCanvas.width;
+          const H = demCanvas.height;
+
+          const decodePx = (px, py) => {
+            const cx = Math.min(W - 1, Math.max(0, px));
+            const cy = Math.min(H - 1, Math.max(0, py));
+            const i = (cy * W + cx) * 4;
+            return (imgData[i] * 256 + imgData[i + 1] + imgData[i + 2] / 256) - 32768;
+          };
+
+          let minAlt = Infinity;
+          for (let j = 0; j <= res; j++) {
+            const v = j / res;
+            const lat = GeoEngine.tile2lat(this.geo.minTileY + v * this.geo.gridSize, this.geo.zoom);
+            const demFY = (GeoEngine.lat2tile(lat, demZ) - minTY) * 256;
+            const y0 = Math.floor(demFY), y1 = y0 + 1, ty = demFY - y0;
+
+            for (let i = 0; i <= res; i++) {
+              const u = i / res;
+              const lon = GeoEngine.tile2lon(this.geo.minTileX + u * this.geo.gridSize, this.geo.zoom);
+              const demFX = (GeoEngine.lon2tile(lon, demZ) - minTX) * 256;
+              const x0 = Math.floor(demFX), x1 = x0 + 1, tx = demFX - x0;
+
+              // Bilinear interpolation of Terrarium elevation
+              const h00 = decodePx(x0, y0), h10 = decodePx(x1, y0);
+              const h01 = decodePx(x0, y1), h11 = decodePx(x1, y1);
+              const h = (h00 * (1 - tx) + h10 * tx) * (1 - ty) + (h01 * (1 - tx) + h11 * tx) * ty;
+
+              this.demHeights[j * (res + 1) + i] = h;
+              if (h < minAlt) minAlt = h;
+            }
+          }
+          this.geo.baseAltitude = Number.isFinite(minAlt) ? minAlt : 0;
+          for (let k = 0; k < this.demHeights.length; k++) {
+            this.demHeights[k] -= this.geo.baseAltitude;
+          }
+        } else {
+          // Safe analytical gentle terrain fallback
+          this.geo.baseAltitude = 45.0;
+          for (let j = 0; j <= res; j++) {
+            for (let i = 0; i <= res; i++) {
+              const u = i / res, v = j / res;
+              this.demHeights[j * (res + 1) + i] = Math.sin(u * Math.PI * 2) * 2.2 + Math.cos(v * Math.PI * 2) * 1.8 + 4.0;
+            }
+          }
+        }
+      }
+
+      /** Fast bilinear ground elevation lookup at local (x, z) */
+      getGroundHeight(x, z) {
+        const { u, v } = this.geo.localXZToUV(x, z);
+        const cu = Math.min(0.9999, Math.max(0, u));
+        const cv = Math.min(0.9999, Math.max(0, v));
+        const res = this.demGridRes;
+        const fx = cu * res, fy = cv * res;
+        const x0 = Math.floor(fx), y0 = Math.floor(fy);
+        const tx = fx - x0, ty = fy - y0;
+        const stride = res + 1;
+        const h00 = this.demHeights[y0 * stride + x0];
+        const h10 = this.demHeights[y0 * stride + x0 + 1];
+        const h01 = this.demHeights[(y0 + 1) * stride + x0];
+        const h11 = this.demHeights[(y0 + 1) * stride + x0 + 1];
+        return (h00 * (1 - tx) + h10 * tx) * (1 - ty) + (h01 * (1 - tx) + h11 * tx) * ty;
+      }
+
+      /** Step 3: Query OpenStreetMap Overpass API with multi-mirror fallback */
+      async loadOSMFeatures() {
+        const s = this.geo.southLat.toFixed(6);
+        const w = this.geo.westLon.toFixed(6);
+        const n = this.geo.northLat.toFixed(6);
+        const e = this.geo.eastLon.toFixed(6);
+
+        const query = `[out:json][timeout:12];(
+          way["building"](${s},${w},${n},${e});
+          way["highway"~"primary|secondary|tertiary|residential|service|unclassified"](${s},${w},${n},${e});
+          way["amenity"="parking"](${s},${w},${n},${e});
+          way["leisure"~"pitch|park|stadium"](${s},${w},${n},${e});
+          way["natural"~"water|wood"](${s},${w},${n},${e});
+          way["landuse"~"forest|grass"](${s},${w},${n},${e});
+        );out geom;`;
+
+        const mirrors = [
+          'https://overpass-api.de/api/interpreter',
+          'https://overpass.kumi.systems/api/interpreter',
+          'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+        ];
+
+        let data = null;
+        this.setProgress('osm', 20);
+        for (let i = 0; i < mirrors.length; i++) {
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 9500);
+            const res = await fetch(mirrors[i], {
+              method: 'POST',
+              body: `data=${encodeURIComponent(query)}`,
+              signal: ctrl.signal,
+            });
+            clearTimeout(timer);
+            if (res.ok) {
+              data = await res.json();
+              if (data && Array.isArray(data.elements) && data.elements.length > 0) break;
+            }
+          } catch (err) {
+            // Try next mirror
+          }
+          this.setProgress('osm', 20 + (i + 1) * 20);
+        }
+
+        if (data && data.elements && data.elements.length > 0) {
+          this.parseOSMElements(data.elements);
+          this.usedOsmFallback = false;
+        } else {
+          this.generateSyntheticFallback();
+          this.usedOsmFallback = true;
+        }
+        this.setProgress('osm', 100);
+      }
+
+      parseOSMElements(elements) {
         let idCounter = 1;
-        const addObj = (category, x, z, w, h, d, yaw = 0, baseColor = '#94a3b8') => {
-          this.objects.push({
-            id: `OBJ_${String(idCounter++).padStart(3, '0')}`,
+        const halfSpan = this.geo.spanMeters * 0.5;
+
+        for (const el of elements) {
+          if (el.type !== 'way' || !el.geometry || el.geometry.length < 2) continue;
+          const tags = el.tags || {};
+
+          // Convert OSM lat/lon vertices to local (x, z)
+          const pts = el.geometry.map(g => {
+            const { u, v } = this.geo.wgs84ToUV(g.lat, g.lon);
+            return this.geo.uvToLocalXZ(u, v);
+          });
+
+          // Roads (polylines for vehicle placement)
+          if (tags.highway && !tags.building) {
+            this.osmRoads.push(pts);
+            continue;
+          }
+
+          if (pts.length < 3) continue;
+
+          // Compute centroid & bounding box
+          let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+          let sumX = 0, sumZ = 0;
+          for (const p of pts) {
+            if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+            if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
+            sumX += p.x; sumZ += p.z;
+          }
+          const cx = sumX / pts.length;
+          const cz = sumZ / pts.length;
+          // Skip features outside our 5x5 tile mosaic
+          if (Math.abs(cx) > halfSpan * 0.98 || Math.abs(cz) > halfSpan * 0.98) continue;
+
+          let category = null;
+          let height = 0.5;
+          if (tags.building) {
+            category = 'building';
+            const parsedH = parseFloat(tags.height);
+            const levels = parseFloat(tags['building:levels']);
+            height = Number.isFinite(parsedH) ? parsedH : (Number.isFinite(levels) ? levels * 3.4 : (8 + (el.id % 14)));
+            height = Math.max(4, Math.min(65, height));
+          } else if (tags.amenity === 'parking') {
+            category = 'parking';
+            height = 0.4;
+          } else if (tags.leisure) {
+            category = 'sports field';
+            height = 0.4;
+          } else if (tags.natural === 'water') {
+            category = 'water';
+            height = 0.2;
+          } else if (tags.natural === 'wood' || tags.landuse === 'forest' || tags.landuse === 'grass') {
+            category = 'vegetation';
+            height = tags.landuse === 'grass' ? 0.5 : 6.0;
+          }
+
+          if (!category) continue;
+          const groundY = this.getGroundHeight(cx, cz);
+
+          this.osmObjects.push({
+            id: `OSM_${String(idCounter++).padStart(3, '0')}`,
+            name: tags.name || tags['name:en'] || category,
             category,
-            x, y: h / 2, z,
-            w, h, d,
-            yaw,
-            baseColor,
-            // Perception state (populated incrementally)
+            polygon: pts,
+            cx, cz, groundY, height,
+            minX, maxX, minZ, maxZ,
+            isPoint: false,
             observations: 0,
             confidence: 0,
             detected: false,
-            pointIndices: [],
-            meshGroup: null,
             bboxHelper: null,
             labelSprite: null,
           });
-        };
-
-        // 1. Buildings (8 multi-story structures)
-        addObj('building', -55, -45, 24, 18, 18, 0, '#64748b');
-        addObj('building', -55, -15, 20, 12, 14, 0, '#71717a');
-        addObj('building', -48, 38, 28, 22, 16, 0.1, '#475569');
-        addObj('building', 42, -52, 26, 16, 20, 0, '#64748b');
-        addObj('building', 50, -18, 18, 14, 16, 0, '#52525b');
-        addObj('building', 48, 42, 24, 19, 18, -0.08, '#475569');
-        addObj('building', -12, -58, 16, 11, 14, 0, '#64748b');
-        addObj('building', 10, 56, 22, 13, 14, 0, '#57534e');
-
-        // 2. Helipad (1 central-east marked H pad)
-        addObj('helipad', 16, -8, 15, 0.6, 15, 0, '#334155');
-
-        // 3. Solar Panels (5 photovoltaic arrays - rooftop & ground)
-        addObj('solar panel', -55, -45, 16, 1.2, 10, 0, '#1d4ed8'); // on building roof
-        this.objects[this.objects.length - 1].y = 18.6;
-        addObj('solar panel', 42, -52, 18, 1.2, 12, 0, '#1e40af'); // on building roof
-        this.objects[this.objects.length - 1].y = 16.6;
-        addObj('solar panel', -16, 26, 14, 1.4, 8, 0, '#1d4ed8');
-        addObj('solar panel', -16, 37, 14, 1.4, 8, 0, '#1d4ed8');
-        addObj('solar panel', 14, 28, 16, 1.4, 9, 0, '#1e40af');
-
-        // 4. Storage Tanks (4 cylindrical industrial silos)
-        addObj('storage tank', 68, 10, 9, 13, 9, 0, '#cbd5e1');
-        addObj('storage tank', 68, 24, 9, 13, 9, 0, '#cbd5e1');
-        addObj('storage tank', 54, 17, 7, 10, 7, 0, '#94a3b8');
-        addObj('storage tank', -72, 12, 8, 11, 8, 0, '#cbd5e1');
-
-        // 5. Vehicles (9 cars/trucks along roads & parking)
-        const vehicleSpecs = [
-          [-2, -28, 2.4, 1.8, 5.2, 0, '#e2e8f0'],
-          [3, -12, 2.2, 1.6, 4.6, 0, '#f8fafc'],
-          [-2, 14, 2.5, 2.2, 6.0, 0, '#cbd5e1'],
-          [3, 44, 2.2, 1.6, 4.5, 0, '#94a3b8'],
-          [-32, -2, 4.8, 1.7, 2.3, 0, '#e2e8f0'],
-          [-18, 3, 5.5, 2.1, 2.5, 0, '#cbd5e1'],
-          [30, 3, 4.6, 1.6, 2.2, 0, '#f1f5f9'],
-          [-28, 22, 2.3, 1.6, 4.5, 0, '#e2e8f0'],
-          [28, -32, 2.3, 1.6, 4.6, 0, '#cbd5e1'],
-        ];
-        for (const v of vehicleSpecs) {
-          addObj('vehicle', v[0], v[1], v[2], v[3], v[4], v[5], v[6]);
         }
 
-        // 6. Trees (10 foliage clusters around perimeter & parks)
-        const treeCoords = [
-          [-76, -68], [-64, -74], [-78, -32], [-74, 58], [-32, 70],
-          [32, -74], [74, -66], [76, -34], [76, 60], [-26, -34]
-        ];
-        for (const [tx, tz] of treeCoords) {
-          const r = 5 + rand() * 3.5;
-          const h = 7 + rand() * 5;
-          addObj('tree', tx, tz, r, h, r, 0, '#15803d');
+        // Spawn realistic 3D vehicles along real OSM roads & inside parking areas
+        this.spawnVehiclesOnRoadsAndParking(idCounter);
+      }
+
+      spawnVehiclesOnRoadsAndParking(startId) {
+        let vid = startId;
+        const halfSpan = this.geo.spanMeters * 0.46;
+        let vehicleCount = 0;
+
+        for (const road of this.osmRoads) {
+          for (let i = 0; i < road.length - 1 && vehicleCount < 28; i += 2) {
+            const p0 = road[i], p1 = road[i + 1];
+            const dist = Math.hypot(p1.x - p0.x, p1.z - p0.z);
+            if (dist < 10) continue;
+            const mx = (p0.x + p1.x) * 0.5;
+            const mz = (p0.z + p1.z) * 0.5;
+            if (Math.abs(mx) > halfSpan || Math.abs(mz) > halfSpan) continue;
+
+            const yaw = Math.atan2(p1.x - p0.x, p1.z - p0.z);
+            const groundY = this.getGroundHeight(mx, mz);
+            this.osmObjects.push({
+              id: `VEH_${String(vid++).padStart(3, '0')}`,
+              name: 'vehicle',
+              category: 'vehicle',
+              polygon: null,
+              cx: mx, cz: mz, groundY, height: 1.7, yaw,
+              minX: mx - 2.2, maxX: mx + 2.2, minZ: mz - 2.2, maxZ: mz + 2.2,
+              isPoint: true,
+              observations: 0, confidence: 0, detected: false,
+              bboxHelper: null, labelSprite: null,
+            });
+            vehicleCount++;
+          }
         }
       }
 
-      /** Renders the 2D Prior Orthophoto texture (used as ground plane & 2D nadir feed) */
-      renderPriorOrthophoto() {
-        const ctx = this.orthoCanvas.getContext('2d');
-        const S = this.orthoCanvas.width;
-        const toPx = (val) => ((val + HALF_WORLD) / WORLD_SIZE) * S;
-        const scalePx = (val) => (val / WORLD_SIZE) * S;
-
-        // Base terrain (satellite urban/industrial earth tone)
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(0, 0, S, S);
-
-        // Subtle terrain patches
-        ctx.fillStyle = '#1b2e26';
-        ctx.fillRect(toPx(-95), toPx(-95), scalePx(60), scalePx(55));
-        ctx.fillRect(toPx(55), toPx(-95), scalePx(40), scalePx(65));
-        ctx.fillRect(toPx(-95), toPx(50), scalePx(75), scalePx(45));
-
-        // Asphalt Roads (Crossroad at x=0 and z=0)
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(toPx(-7), 0, scalePx(14), S); // N-S road
-        ctx.fillRect(0, toPx(-7), S, scalePx(14)); // E-W road
-
-        // Road center dashed markings
-        ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([12, 10]);
-        ctx.beginPath();
-        ctx.moveTo(toPx(0), 0); ctx.lineTo(toPx(0), S);
-        ctx.moveTo(0, toPx(0)); ctx.lineTo(S, toPx(0));
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Coordinate Grid (every 20m)
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
-        ctx.lineWidth = 1;
-        for (let m = -80; m <= 80; m += 20) {
-          ctx.beginPath();
-          ctx.moveTo(toPx(m), 0); ctx.lineTo(toPx(m), S);
-          ctx.moveTo(0, toPx(m)); ctx.lineTo(S, toPx(m));
-          ctx.stroke();
-        }
-
-        // Draw 2D footprints of all objects onto the prior orthophoto
-        for (const obj of this.objects) {
-          ctx.save();
-          ctx.translate(toPx(obj.x), toPx(obj.z));
-          ctx.rotate(obj.yaw);
-          const pw = scalePx(obj.w);
-          const pd = scalePx(obj.d);
-
-          if (obj.category === 'building') {
-            ctx.fillStyle = '#475569';
-            ctx.fillRect(-pw / 2, -pd / 2, pw, pd);
-            ctx.strokeStyle = '#94a3b8';
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(-pw / 2, -pd / 2, pw, pd);
-          } else if (obj.category === 'solar panel') {
-            ctx.fillStyle = '#1e3a8a';
-            ctx.fillRect(-pw / 2, -pd / 2, pw, pd);
-            ctx.strokeStyle = '#60a5fa';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(-pw / 2, -pd / 2, pw, pd);
-          } else if (obj.category === 'helipad') {
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(-pw / 2, -pd / 2, pw, pd);
-            ctx.strokeStyle = '#facc15';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.arc(0, 0, pw * 0.38, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.fillStyle = '#facc15';
-            ctx.font = `bold ${Math.round(pw * 0.45)}px monospace`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('H', 0, 2);
-          } else if (obj.category === 'storage tank') {
-            ctx.fillStyle = '#94a3b8';
-            ctx.beginPath();
-            ctx.arc(0, 0, pw / 2, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-          } else if (obj.category === 'vehicle') {
-            ctx.fillStyle = '#cbd5e1';
-            ctx.fillRect(-pw / 2, -pd / 2, pw, pd);
-          } else if (obj.category === 'tree') {
-            ctx.fillStyle = '#166534';
-            ctx.beginPath();
-            ctx.arc(0, 0, pw / 2, 0, Math.PI * 2);
-            ctx.fill();
+      /** Graceful fallback if all Overpass mirrors rate-limit or fail */
+      generateSyntheticFallback() {
+        const half = this.geo.spanMeters * 0.38;
+        let id = 1;
+        const addRect = (cat, cx, cz, w, d, h) => {
+          const poly = [
+            { x: cx - w/2, z: cz - d/2 }, { x: cx + w/2, z: cz - d/2 },
+            { x: cx + w/2, z: cz + d/2 }, { x: cx - w/2, z: cz + d/2 },
+          ];
+          this.osmObjects.push({
+            id: `SIM_${String(id++).padStart(3, '0')}`,
+            name: `${cat} #${id}`,
+            category: cat, polygon: poly,
+            cx, cz, groundY: this.getGroundHeight(cx, cz), height: h,
+            minX: cx - w/2, maxX: cx + w/2, minZ: cz - d/2, maxZ: cz + d/2,
+            isPoint: false, observations: 0, confidence: 0, detected: false,
+            bboxHelper: null, labelSprite: null,
+          });
+        };
+        for (let i = -2; i <= 2; i++) {
+          for (let j = -2; j <= 2; j++) {
+            if (i === 0 && j === 0) continue;
+            addRect('building', i * (half * 0.45), j * (half * 0.45), 22, 16, 10 + ((i + j + 6) % 4) * 5);
           }
-          ctx.restore();
+        }
+        addRect('parking', 0, 0, 28, 22, 0.4);
+        for (let k = 0; k < 10; k++) {
+          const vx = (k - 5) * 14, vz = 0;
+          this.osmObjects.push({
+            id: `VEH_${String(id++).padStart(3, '0')}`,
+            name: 'vehicle', category: 'vehicle', polygon: null,
+            cx: vx, cz: vz, groundY: this.getGroundHeight(vx, vz), height: 1.7, yaw: Math.PI / 2,
+            minX: vx - 2.2, maxX: vx + 2.2, minZ: vz - 2.2, maxZ: vz + 2.2,
+            isPoint: true, observations: 0, confidence: 0, detected: false,
+            bboxHelper: null, labelSprite: null,
+          });
         }
       }
     }
 
     /* =========================================================================
-     * 4. ORTHOSLAM MODULE (6-DoF Trajectory + Drift Comparison + Landmark Rays)
+     * 4. ORTHOSLAM MODULE (UAV Model, Frustum, Drift-Free vs GNSS Drift, Rays)
      * ========================================================================= */
     class OrthoSLAMModule {
-      constructor(scene) {
-        this.scene = scene;
+      constructor(layer1Group) {
         this.group = new THREE.Group();
-        this.scene.add(this.group);
+        layer1Group.add(this.group);
 
         this.pattern = 'lawnmower';
-        this.waypoints = [];
+        this.altAGL = 65;
         this.maxSamples = 1200;
+        this.sampleCount = 0;
 
-        // OrthoSLAM Georeferenced Trajectory (Cyan solid line)
-        this.slamPositions = new Float32Array(this.maxSamples * 3);
+        // Drift-free OrthoSLAM Trajectory (Cyan solid)
+        this.slamPos = new Float32Array(this.maxSamples * 3);
         this.slamGeom = new THREE.BufferGeometry();
-        this.slamGeom.setAttribute('position', new THREE.BufferAttribute(this.slamPositions, 3));
+        this.slamGeom.setAttribute('position', new THREE.BufferAttribute(this.slamPos, 3));
         this.slamGeom.setDrawRange(0, 0);
-        this.slamLine = new THREE.Line(
-          this.slamGeom,
-          new THREE.LineBasicMaterial({ color: 0x06b6d4, linewidth: 2 })
-        );
+        this.slamLine = new THREE.Line(this.slamGeom, new THREE.LineBasicMaterial({ color: 0x06b6d4 }));
         this.group.add(this.slamLine);
 
-        // Raw Drifted GNSS/VO Trajectory (Amber dashed line)
-        this.driftPositions = new Float32Array(this.maxSamples * 3);
+        // Drifted Single-Point GNSS Trajectory (Dashed Red)
+        this.driftPos = new Float32Array(this.maxSamples * 3);
         this.driftGeom = new THREE.BufferGeometry();
-        this.driftGeom.setAttribute('position', new THREE.BufferAttribute(this.driftPositions, 3));
+        this.driftGeom.setAttribute('position', new THREE.BufferAttribute(this.driftPos, 3));
         this.driftGeom.setDrawRange(0, 0);
         this.driftLine = new THREE.Line(
           this.driftGeom,
-          new THREE.LineDashedMaterial({ color: 0xf59e0b, dashSize: 2.5, gapSize: 1.5, transparent: true, opacity: 0.75 })
+          new THREE.LineDashedMaterial({ color: 0xef4444, dashSize: 3, gapSize: 2, transparent: true, opacity: 0.85 })
         );
         this.group.add(this.driftLine);
 
-        // Feature-matching rays from UAV to orthophoto landmarks
-        this.rayCount = 8;
-        this.rayPositions = new Float32Array(this.rayCount * 2 * 3);
+        // Green Ortho-Feature Matching Rays
+        this.rayCount = 10;
+        this.rayPos = new Float32Array(this.rayCount * 2 * 3);
         this.rayGeom = new THREE.BufferGeometry();
-        this.rayGeom.setAttribute('position', new THREE.BufferAttribute(this.rayPositions, 3));
+        this.rayGeom.setAttribute('position', new THREE.BufferAttribute(this.rayPos, 3));
         this.rayLines = new THREE.LineSegments(
           this.rayGeom,
-          new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })
+          new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.55 })
         );
         this.group.add(this.rayLines);
 
-        // UAV 3D Model + Camera Frustum Pyramid
-        this.uavGroup = this.createUAVModel();
-        this.scene.add(this.uavGroup);
+        // Quadcopter UAV 3D Model + Downward Camera Frustum
+        this.uavGroup = this.buildUAV();
+        this.group.add(this.uavGroup);
 
-        this.sampleCount = 0;
-        this.setPattern('lawnmower');
+        setLayerRecursive(this.group, 1);
       }
 
-      createUAVModel() {
+      buildUAV() {
         const g = new THREE.Group();
-        // Central body
         const body = new THREE.Mesh(
-          new THREE.BoxGeometry(2.2, 0.7, 2.2),
+          new THREE.BoxGeometry(2.6, 0.8, 2.6),
           new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.6, roughness: 0.3 })
         );
         g.add(body);
 
-        // 4 Arms & Rotors
         const armMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
-        const rotorMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
-        const offsets = [[2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]];
+        const rotorMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
         this.rotors = [];
-        for (const [ox, oz] of offsets) {
-          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.2, 3.1), armMat);
+        for (const [ox, oz] of [[2.5, 2.5], [-2.5, 2.5], [2.5, -2.5], [-2.5, -2.5]]) {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 3.6), armMat);
           arm.position.set(ox * 0.5, 0, oz * 0.5);
           arm.rotation.y = Math.atan2(ox, oz);
           g.add(arm);
 
-          const rotor = new THREE.Mesh(new THREE.RingGeometry(0.3, 1.15, 16), rotorMat);
+          const rotor = new THREE.Mesh(new THREE.RingGeometry(0.3, 1.3, 16), rotorMat);
           rotor.rotation.x = -Math.PI / 2;
-          rotor.position.set(ox, 0.35, oz);
+          rotor.position.set(ox, 0.4, oz);
           g.add(rotor);
           this.rotors.push(rotor);
         }
 
-        // Downward Camera Frustum Wireframe (footprint ~44m x 36m at 42m altitude)
-        const frustumGeom = new THREE.BufferGeometry();
-        const fw = 22, fd = 18, fh = -42;
+        // Camera Frustum Pyramid (scaled dynamically by AGL)
+        const fGeom = new THREE.BufferGeometry();
         const pts = [
-          0,0,0, -fw,fh,-fd,  0,0,0, fw,fh,-fd,  0,0,0, fw,fh,fd,  0,0,0, -fw,fh,fd,
-          -fw,fh,-fd, fw,fh,-fd,  fw,fh,-fd, fw,fh,fd,  fw,fh,fd, -fw,fh,fd,  -fw,fh,fd, -fw,fh,-fd
+          0,0,0, -0.55,-1,-0.41,  0,0,0, 0.55,-1,-0.41,  0,0,0, 0.55,-1,0.41,  0,0,0, -0.55,-1,0.41,
+          -0.55,-1,-0.41, 0.55,-1,-0.41,  0.55,-1,-0.41, 0.55,-1,0.41,
+          0.55,-1,0.41, -0.55,-1,0.41,  -0.55,-1,0.41, -0.55,-1,-0.41,
         ];
-        frustumGeom.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-        const frustum = new THREE.LineSegments(
-          frustumGeom,
-          new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.5 })
+        fGeom.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+        this.frustum = new THREE.LineSegments(
+          fGeom,
+          new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.55 })
         );
-        g.add(frustum);
-
+        g.add(this.frustum);
         return g;
       }
 
-      setPattern(pattern) {
+      configureForSpan(spanMeters, pattern = this.pattern) {
         this.pattern = pattern;
-        this.waypoints = [];
-        const alt = 42;
+        const r = spanMeters * 0.36;
+        const pts = [];
         if (pattern === 'lawnmower') {
-          const xs = [-68, -34, 0, 34, 68];
-          xs.forEach((x, idx) => {
-            if (idx % 2 === 0) {
-              this.waypoints.push(new THREE.Vector3(x, alt, -68), new THREE.Vector3(x, alt, 68));
-            } else {
-              this.waypoints.push(new THREE.Vector3(x, alt, 68), new THREE.Vector3(x, alt, -68));
-            }
+          const cols = [-r, -r * 0.5, 0, r * 0.5, r];
+          cols.forEach((x, idx) => {
+            if (idx % 2 === 0) pts.push(new THREE.Vector3(x, 0, -r), new THREE.Vector3(x, 0, r));
+            else pts.push(new THREE.Vector3(x, 0, r), new THREE.Vector3(x, 0, -r));
           });
         } else if (pattern === 'orbit') {
-          const steps = 40;
-          for (let i = 0; i <= steps; i++) {
-            const a = (i / steps) * Math.PI * 2;
-            this.waypoints.push(new THREE.Vector3(Math.cos(a) * 62, alt, Math.sin(a) * 62));
+          for (let i = 0; i <= 40; i++) {
+            const a = (i / 40) * Math.PI * 2;
+            pts.push(new THREE.Vector3(Math.cos(a) * r * 0.9, 0, Math.sin(a) * r * 0.9));
           }
-        } else if (pattern === 'figure8') {
-          const steps = 50;
-          for (let i = 0; i <= steps; i++) {
-            const a = (i / steps) * Math.PI * 2;
-            const x = Math.sin(a) * 70;
-            const z = Math.sin(a) * Math.cos(a) * 110;
-            this.waypoints.push(new THREE.Vector3(x, alt, z));
+        } else {
+          for (let i = 0; i <= 50; i++) {
+            const a = (i / 50) * Math.PI * 2;
+            pts.push(new THREE.Vector3(Math.sin(a) * r, 0, Math.sin(a) * Math.cos(a) * r * 1.6));
           }
         }
-        this.curve = new THREE.CatmullRomCurve3(this.waypoints);
+        this.curve = new THREE.CatmullRomCurve3(pts);
         this.reset();
       }
 
@@ -801,878 +1119,958 @@
         this.driftGeom.setDrawRange(0, 0);
       }
 
-      /** Evaluate UAV 6-DoF pose at normalized progress t in [0, 1] */
-      update(t, timeSec) {
-        const clampedT = Math.min(Math.max(t, 0), 0.9999);
-        const pos = this.curve.getPointAt(clampedT);
-        const tangent = this.curve.getTangentAt(clampedT).normalize();
+      update(t, timeSec, earthLoader) {
+        const ct = Math.min(Math.max(t, 0), 0.9999);
+        const basePt = this.curve.getPointAt(ct);
+        const tangent = this.curve.getTangentAt(ct).normalize();
         const yaw = Math.atan2(tangent.x, tangent.z);
 
-        // Subtle realistic pitch/roll oscillation
-        const pitch = Math.sin(timeSec * 2.1) * 0.04;
-        const roll = Math.cos(timeSec * 1.7) * 0.05;
+        const groundY = earthLoader.getGroundHeight(basePt.x, basePt.z);
+        const pos = new THREE.Vector3(basePt.x, groundY + this.altAGL, basePt.z);
+
+        const pitch = Math.sin(timeSec * 2.1) * 0.035;
+        const roll  = Math.cos(timeSec * 1.7) * 0.04;
 
         this.uavGroup.position.copy(pos);
         this.uavGroup.rotation.set(pitch, yaw, roll);
+        this.frustum.scale.set(this.altAGL, this.altAGL, this.altAGL);
+        for (const r of this.rotors) r.rotation.z += 0.38;
 
-        // Spin rotors
-        for (const r of this.rotors) r.rotation.z += 0.35;
-
-        // Append trajectory sample
-        const targetSamples = Math.floor(clampedT * (this.maxSamples - 1)) + 1;
-        while (this.sampleCount < targetSamples && this.sampleCount < this.maxSamples) {
+        // Append trajectory samples
+        const targetN = Math.floor(ct * (this.maxSamples - 1)) + 1;
+        while (this.sampleCount < targetN && this.sampleCount < this.maxSamples) {
           const st = this.sampleCount / (this.maxSamples - 1);
-          const p = this.curve.getPointAt(st);
+          const sp = this.curve.getPointAt(st);
+          const sy = earthLoader.getGroundHeight(sp.x, sp.z) + this.altAGL;
           const i3 = this.sampleCount * 3;
-          this.slamPositions[i3] = p.x;
-          this.slamPositions[i3 + 1] = p.y;
-          this.slamPositions[i3 + 2] = p.z;
+          this.slamPos[i3] = sp.x; this.slamPos[i3 + 1] = sy; this.slamPos[i3 + 2] = sp.z;
 
-          // Simulated GNSS/VO drift growing with time
-          const driftX = Math.sin(st * 11) * (1.5 + st * 4.5);
-          const driftZ = Math.cos(st * 9) * (1.5 + st * 4.2);
-          const driftY = Math.sin(st * 15) * 1.2;
-          this.driftPositions[i3] = p.x + driftX;
-          this.driftPositions[i3 + 1] = p.y + driftY;
-          this.driftPositions[i3 + 2] = p.z + driftZ;
-
+          // Simulated random-walk single-point GNSS drift
+          const dX = Math.sin(st * 13) * (1.8 + st * 5.2);
+          const dZ = Math.cos(st * 11) * (1.6 + st * 4.8);
+          const dY = Math.sin(st * 17) * 1.5;
+          this.driftPos[i3] = sp.x + dX; this.driftPos[i3 + 1] = sy + dY; this.driftPos[i3 + 2] = sp.z + dZ;
           this.sampleCount++;
         }
-
         this.slamGeom.attributes.position.needsUpdate = true;
         this.slamGeom.setDrawRange(0, this.sampleCount);
         this.driftGeom.attributes.position.needsUpdate = true;
         this.driftGeom.setDrawRange(0, this.sampleCount);
         this.driftLine.computeLineDistances();
 
-        // Update animated feature-matching rays to ground landmarks inside frustum
-        const rArr = this.rayPositions;
+        // Update green feature-matching rays to ground points on Esri orthophoto
+        const rArr = this.rayPos;
         for (let i = 0; i < this.rayCount; i++) {
-          const angle = (i / this.rayCount) * Math.PI * 2 + Math.floor(timeSec * 2) * 0.4;
-          const rad = 8 + (i % 3) * 5;
-          const gx = pos.x + Math.cos(angle) * rad;
-          const gz = pos.z + Math.sin(angle) * rad;
+          const a = (i / this.rayCount) * Math.PI * 2 + Math.floor(timeSec * 2) * 0.35;
+          const rad = (0.15 + (i % 3) * 0.14) * this.altAGL;
+          const gx = pos.x + Math.cos(a) * rad;
+          const gz = pos.z + Math.sin(a) * rad;
+          const gy = earthLoader.getGroundHeight(gx, gz) + 0.3;
           const idx = i * 6;
-          rArr[idx] = pos.x;     rArr[idx + 1] = pos.y - 0.5; rArr[idx + 2] = pos.z;
-          rArr[idx + 3] = gx;    rArr[idx + 4] = 0.2;         rArr[idx + 5] = gz;
+          rArr[idx] = pos.x; rArr[idx + 1] = pos.y - 0.5; rArr[idx + 2] = pos.z;
+          rArr[idx + 3] = gx; rArr[idx + 4] = gy; rArr[idx + 5] = gz;
         }
         this.rayGeom.attributes.position.needsUpdate = true;
 
-        return { pos, yaw, pitch, roll };
-      }
-
-      setVisibility(showSlam, showDrift) {
-        this.slamLine.visible = showSlam;
-        this.rayLines.visible = showSlam;
-        this.driftLine.visible = showDrift;
+        return { pos, yaw, pitch, roll, groundY };
       }
     }
 
     /* =========================================================================
-     * 5. OPENREALM MODULE (Incremental 3D Point Cloud + DSM Surface Mesh)
+     * 5. OPENREALM MODULE (160x160 Baked Spatial Grid + Incremental PC & DSM)
      * ========================================================================= */
     class OpenREALMModule {
-      constructor(scene, worldObjects) {
-        this.scene = scene;
-        this.worldObjects = worldObjects;
-        this.pointCloudGroup = new THREE.Group();
-        this.dsmGroup = new THREE.Group();
-        this.scene.add(this.pointCloudGroup);
-        this.scene.add(this.dsmGroup);
+      constructor(layer1Group) {
+        this.group = new THREE.Group();
+        layer1Group.add(this.group);
 
-        // Coverage grid (40x40 cells of 5m x 5m)
-        this.gridRes = 40;
-        this.coveredCells = new Uint8Array(this.gridRes * this.gridRes);
-        this.coveredCount = 0;
-
-        this.semanticColorEnabled = true;
-        this.buildFullPointCloudAndDSM();
+        this.gridRes = 160;
+        this.totalCells = this.gridRes * this.gridRes;
+        this.colorMode = 'rgb'; // 'rgb' | 'dsm' | 'semantic'
+        this.revealed = new Uint8Array(this.totalCells);
+        this.revealedCount = 0;
+        this.pcMesh = null;
+        this.dsmMesh = null;
       }
 
-      buildFullPointCloudAndDSM() {
-        const pts = [];
-        const baseColors = [];
-        const semColors = [];
-        const objOwner = []; // -1 for terrain, >=0 for object index
-
-        const tmpColor = new THREE.Color();
-
-        // 1. Sample dense points for each 3D semantic object + create hidden DSM mesh
-        this.worldObjects.forEach((obj, objIdx) => {
-          obj.pointIndices = [];
-          const semHex = SEMANTIC_CATEGORIES[obj.category]?.hex || 0x38bdf8;
-
-          // Create translucent DSM mesh for the object (initially hidden until scanned)
-          let geom;
-          if (obj.category === 'storage tank') {
-            geom = new THREE.CylinderGeometry(obj.w / 2, obj.w / 2, obj.h, 20);
-          } else if (obj.category === 'tree') {
-            geom = new THREE.ConeGeometry(obj.w / 2, obj.h, 10);
-          } else {
-            geom = new THREE.BoxGeometry(obj.w, obj.h, obj.d);
+      /** Point-in-polygon helper for baking building heights into the 160x160 grid */
+      static pointInPoly(x, z, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const xi = poly[i].x, zi = poly[i].z, xj = poly[j].x, zj = poly[j].z;
+          if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi + 1e-9) + xi)) {
+            inside = !inside;
           }
-          const mat = new THREE.MeshStandardMaterial({
-            color: obj.baseColor,
-            transparent: true,
-            opacity: 0.42,
-            roughness: 0.65,
-            metalness: 0.15,
-          });
-          const mesh = new THREE.Mesh(geom, mat);
-          mesh.position.set(obj.x, obj.y, obj.z);
-          mesh.rotation.y = -obj.yaw;
-          mesh.visible = false;
-          this.dsmGroup.add(mesh);
-          obj.meshGroup = mesh;
-
-          // Sample surface points for OpenREALM dense point cloud
-          const density = obj.category === 'building' ? 280 : (obj.category === 'vehicle' ? 75 : 130);
-          for (let i = 0; i < density; i++) {
-            let px, py, pz;
-            if (obj.category === 'storage tank' || obj.category === 'tree') {
-              const a = Math.random() * Math.PI * 2;
-              const r = (obj.w / 2) * (obj.category === 'tree' ? Math.random() : (0.85 + Math.random() * 0.15));
-              px = obj.x + Math.cos(a) * r;
-              pz = obj.z + Math.sin(a) * r;
-              py = (obj.y - obj.h / 2) + Math.random() * obj.h;
-            } else {
-              // Roof or walls
-              const onRoof = Math.random() > 0.35;
-              const lx = (Math.random() - 0.5) * obj.w;
-              const lz = (Math.random() - 0.5) * obj.d;
-              const ly = onRoof ? obj.h / 2 : (Math.random() - 0.5) * obj.h;
-              const cosY = Math.cos(-obj.yaw), sinY = Math.sin(-obj.yaw);
-              px = obj.x + lx * cosY - lz * sinY;
-              pz = obj.z + lx * sinY + lz * cosY;
-              py = obj.y + ly;
-            }
-
-            const pIdx = pts.length / 3;
-            obj.pointIndices.push(pIdx);
-            pts.push(px, Math.max(0.15, py), pz);
-
-            tmpColor.set(obj.baseColor);
-            baseColors.push(tmpColor.r, tmpColor.g, tmpColor.b);
-
-            tmpColor.setHex(semHex);
-            semColors.push(tmpColor.r, tmpColor.g, tmpColor.b);
-
-            objOwner.push(objIdx);
-          }
-        });
-
-        // 2. Sample ground terrain points
-        const groundCount = 5500;
-        for (let i = 0; i < groundCount; i++) {
-          const gx = (Math.random() - 0.5) * WORLD_SIZE;
-          const gz = (Math.random() - 0.5) * WORLD_SIZE;
-          pts.push(gx, 0.15 + Math.random() * 0.2, gz);
-          baseColors.push(0.28, 0.38, 0.48);
-          semColors.push(0.28, 0.38, 0.48);
-          objOwner.push(-1);
         }
+        return inside;
+      }
 
-        this.totalPoints = pts.length / 3;
-        this.rawPositions = new Float32Array(pts);
-        this.baseColors = new Float32Array(baseColors);
-        this.semColors = new Float32Array(semColors);
-        this.objOwner = new Int16Array(objOwner);
-        this.revealed = new Uint8Array(this.totalPoints);
+      /** Bake 160x160 spatial lookup grid at location load time */
+      bakeForLocation(geo, earthLoader) {
+        disposeGroup(this.group);
+        this.geo = geo;
+        this.earthLoader = earthLoader;
+        this.revealed.fill(0);
         this.revealedCount = 0;
 
-        // Visible BufferGeometry (hidden points placed at y = -999)
-        this.displayPositions = new Float32Array(this.totalPoints * 3);
-        this.displayColors = new Float32Array(this.totalPoints * 3);
-        for (let i = 0; i < this.totalPoints; i++) {
-          this.displayPositions[i * 3 + 1] = -999;
-        }
+        const N = this.gridRes;
+        this.cellX = new Float32Array(this.totalCells);
+        this.cellY = new Float32Array(this.totalCells);
+        this.cellZ = new Float32Array(this.totalCells);
+        this.cellRGB = new Float32Array(this.totalCells * 3);
+        this.cellSem = new Float32Array(this.totalCells * 3);
+        this.cellOwner = new Int16Array(this.totalCells).fill(-1);
 
-        this.pcGeom = new THREE.BufferGeometry();
-        this.pcGeom.setAttribute('position', new THREE.BufferAttribute(this.displayPositions, 3));
-        this.pcGeom.setAttribute('color', new THREE.BufferAttribute(this.displayColors, 3));
+        const tmpCol = new THREE.Color();
+        let minH = Infinity, maxH = -Infinity;
 
-        const pcMat = new THREE.PointsMaterial({
-          size: 0.72,
-          vertexColors: true,
-          transparent: true,
-          opacity: 0.92,
-        });
-        this.pointsMesh = new THREE.Points(this.pcGeom, pcMat);
-        this.pointsMesh.frustumCulled = false;
-        this.pointCloudGroup.add(this.pointsMesh);
-      }
+        for (let j = 0; j < N; j++) {
+          const v = (j + 0.5) / N;
+          for (let i = 0; i < N; i++) {
+            const u = (i + 0.5) / N;
+            const idx = j * N + i;
+            const { x, z } = geo.uvToLocalXZ(u, v);
+            let h = earthLoader.getGroundHeight(x, z);
+            let owner = -1;
 
-      /** Incrementally reveal points & DSM meshes inside the UAV's downward frustum */
-      revealInFrustum(uavX, uavZ, halfW = 24, halfD = 20) {
-        let changed = false;
+            // Check OSM objects for height & semantic owner
+            for (let oi = 0; oi < earthLoader.osmObjects.length; oi++) {
+              const obj = earthLoader.osmObjects[oi];
+              if (x < obj.minX || x > obj.maxX || z < obj.minZ || z > obj.maxZ) continue;
+              if (obj.isPoint || OpenREALMModule.pointInPoly(x, z, obj.polygon)) {
+                h = obj.groundY + obj.height;
+                owner = oi;
+                break;
+              }
+            }
 
-        // 1. Update DSM coverage grid
-        const minC = Math.max(0, Math.floor(((uavX - halfW + HALF_WORLD) / WORLD_SIZE) * this.gridRes));
-        const maxC = Math.min(this.gridRes - 1, Math.floor(((uavX + halfW + HALF_WORLD) / WORLD_SIZE) * this.gridRes));
-        const minR = Math.max(0, Math.floor(((uavZ - halfD + HALF_WORLD) / WORLD_SIZE) * this.gridRes));
-        const maxR = Math.min(this.gridRes - 1, Math.floor(((uavZ + halfD + HALF_WORLD) / WORLD_SIZE) * this.gridRes));
-        for (let r = minR; r <= maxR; r++) {
-          for (let c = minC; c <= maxC; c++) {
-            const idx = r * this.gridRes + c;
-            if (!this.coveredCells[idx]) {
-              this.coveredCells[idx] = 1;
-              this.coveredCount++;
+            // Add slight realistic stereo depth noise (±0.12m)
+            const noisyH = h + (Math.random() - 0.5) * 0.24;
+            this.cellX[idx] = x;
+            this.cellY[idx] = noisyH;
+            this.cellZ[idx] = z;
+            this.cellOwner[idx] = owner;
+            if (noisyH < minH) minH = noisyH;
+            if (noisyH > maxH) maxH = noisyH;
+
+            // True Esri Satellite RGB
+            const [r, g, b] = earthLoader.sampleEsriRGB(u, v);
+            this.cellRGB[idx * 3] = r;
+            this.cellRGB[idx * 3 + 1] = g;
+            this.cellRGB[idx * 3 + 2] = b;
+
+            // FastSAM Semantic Color
+            if (owner >= 0) {
+              const cat = earthLoader.osmObjects[owner].category;
+              tmpCol.setHex(SEMANTIC_STYLE[cat]?.hex || 0x38bdf8);
+              this.cellSem[idx * 3] = tmpCol.r;
+              this.cellSem[idx * 3 + 1] = tmpCol.g;
+              this.cellSem[idx * 3 + 2] = tmpCol.b;
+            } else {
+              this.cellSem[idx * 3] = r * 0.55;
+              this.cellSem[idx * 3 + 1] = g * 0.55;
+              this.cellSem[idx * 3 + 2] = b * 0.55;
             }
           }
         }
+        this.minH = minH;
+        this.maxH = Math.max(minH + 1, maxH);
 
-        // 2. Reveal dense points inside frustum
-        for (let i = 0; i < this.totalPoints; i++) {
-          if (this.revealed[i]) continue;
-          const i3 = i * 3;
-          const px = this.rawPositions[i3];
-          const pz = this.rawPositions[i3 + 2];
-          if (Math.abs(px - uavX) <= halfW && Math.abs(pz - uavZ) <= halfD) {
-            this.revealed[i] = 1;
-            this.revealedCount++;
-            this.displayPositions[i3] = px;
-            this.displayPositions[i3 + 1] = this.rawPositions[i3 + 1];
-            this.displayPositions[i3 + 2] = pz;
+        // Dynamic Incremental Point Cloud Buffer (uses drawRange for O(1) GPU updates)
+        this.pcPositions = new Float32Array(this.totalCells * 3);
+        this.pcColors = new Float32Array(this.totalCells * 3);
+        this.pcCellIndices = new Int32Array(this.totalCells);
 
-            const owner = this.objOwner[i];
-            const useSem = this.semanticColorEnabled && owner >= 0 && this.worldObjects[owner].detected;
-            const srcCol = useSem ? this.semColors : this.baseColors;
-            this.displayColors[i3] = srcCol[i3];
-            this.displayColors[i3 + 1] = srcCol[i3 + 1];
-            this.displayColors[i3 + 2] = srcCol[i3 + 2];
-            changed = true;
-          }
+        this.pcGeom = new THREE.BufferGeometry();
+        this.pcGeom.setAttribute('position', new THREE.BufferAttribute(this.pcPositions, 3));
+        this.pcGeom.setAttribute('color', new THREE.BufferAttribute(this.pcColors, 3));
+        this.pcGeom.setDrawRange(0, 0);
+
+        this.pcMesh = new THREE.Points(
+          this.pcGeom,
+          new THREE.PointsMaterial({ size: 1.15, vertexColors: true, transparent: true, opacity: 0.92 })
+        );
+        this.pcMesh.frustumCulled = false;
+        this.group.add(this.pcMesh);
+
+        // Incremental DSM Wireframe Overlay (40x40 coarse surface)
+        const dsmRes = 40;
+        const dsmGeom = new THREE.PlaneGeometry(geo.spanMeters, geo.spanMeters, dsmRes, dsmRes);
+        dsmGeom.rotateX(-Math.PI / 2);
+        const posAttr = dsmGeom.attributes.position;
+        for (let k = 0; k < posAttr.count; k++) {
+          const px = posAttr.getX(k), pz = posAttr.getZ(k);
+          posAttr.setY(k, earthLoader.getGroundHeight(px, pz) + 0.6);
         }
+        dsmGeom.computeVertexNormals();
+        this.dsmMesh = new THREE.Mesh(
+          dsmGeom,
+          new THREE.MeshBasicMaterial({ color: 0x10b981, wireframe: true, transparent: true, opacity: 0.16 })
+        );
+        this.group.add(this.dsmMesh);
 
-        // 3. Reveal DSM meshes for objects inside frustum
-        for (const obj of this.worldObjects) {
-          if (!obj.meshGroup.visible && Math.abs(obj.x - uavX) <= halfW && Math.abs(obj.z - uavZ) <= halfD) {
-            obj.meshGroup.visible = true;
-          }
-        }
+        setLayerRecursive(this.group, 1);
+      }
 
-        if (changed) {
-          this.pcGeom.attributes.position.needsUpdate = true;
-          this.pcGeom.attributes.color.needsUpdate = true;
+      computeCellColor(cellIdx, outArr, offset) {
+        if (this.colorMode === 'rgb') {
+          outArr[offset]     = this.cellRGB[cellIdx * 3];
+          outArr[offset + 1] = this.cellRGB[cellIdx * 3 + 1];
+          outArr[offset + 2] = this.cellRGB[cellIdx * 3 + 2];
+        } else if (this.colorMode === 'semantic') {
+          outArr[offset]     = this.cellSem[cellIdx * 3];
+          outArr[offset + 1] = this.cellSem[cellIdx * 3 + 1];
+          outArr[offset + 2] = this.cellSem[cellIdx * 3 + 2];
+        } else {
+          // Elevation DSM Heatmap (Blue -> Cyan -> Green -> Yellow -> Red)
+          const t = Math.min(1, Math.max(0, (this.cellY[cellIdx] - this.minH) / (this.maxH - this.minH)));
+          const c = new THREE.Color().setHSL((1 - t) * 0.66, 0.9, 0.52);
+          outArr[offset] = c.r; outArr[offset + 1] = c.g; outArr[offset + 2] = c.b;
         }
       }
 
-      /** Re-paint point cloud colors when semantic mode or detections change */
-      refreshSemanticColors(activeCategories) {
-        for (let i = 0; i < this.totalPoints; i++) {
-          if (!this.revealed[i]) continue;
-          const owner = this.objOwner[i];
-          const i3 = i * 3;
-          const useSem = this.semanticColorEnabled &&
-            owner >= 0 &&
-            this.worldObjects[owner].detected &&
-            activeCategories.has(this.worldObjects[owner].category);
-          const src = useSem ? this.semColors : this.baseColors;
-          this.displayColors[i3] = src[i3];
-          this.displayColors[i3 + 1] = src[i3 + 1];
-          this.displayColors[i3 + 2] = src[i3 + 2];
+      /** Incrementally reveal cells inside the UAV downward frustum footprint */
+      revealInFrustum(uavX, uavZ, altAGL) {
+        const halfW = altAGL * 0.55;
+        const halfD = altAGL * 0.42;
+        const N = this.gridRes;
+
+        const { u: uMin, v: vMin } = this.geo.localXZToUV(uavX - halfW, uavZ - halfD);
+        const { u: uMax, v: vMax } = this.geo.localXZToUV(uavX + halfW, uavZ + halfD);
+
+        const i0 = Math.max(0, Math.floor(uMin * N));
+        const i1 = Math.min(N - 1, Math.floor(uMax * N));
+        const j0 = Math.max(0, Math.floor(vMin * N));
+        const j1 = Math.min(N - 1, Math.floor(vMax * N));
+
+        let added = 0;
+        for (let j = j0; j <= j1; j++) {
+          for (let i = i0; i <= i1; i++) {
+            const idx = j * N + i;
+            if (this.revealed[idx]) continue;
+            this.revealed[idx] = 1;
+
+            const k = this.revealedCount;
+            this.pcCellIndices[k] = idx;
+            this.pcPositions[k * 3]     = this.cellX[idx];
+            this.pcPositions[k * 3 + 1] = this.cellY[idx] + 0.35;
+            this.pcPositions[k * 3 + 2] = this.cellZ[idx];
+            this.computeCellColor(idx, this.pcColors, k * 3);
+
+            this.revealedCount++;
+            added++;
+          }
         }
-        this.pcGeom.attributes.color.needsUpdate = true;
+
+        if (added > 0) {
+          this.pcGeom.attributes.position.needsUpdate = true;
+          this.pcGeom.attributes.color.needsUpdate = true;
+          this.pcGeom.setDrawRange(0, this.revealedCount);
+        }
+      }
+
+      setColorMode(mode) {
+        this.colorMode = mode;
+        for (let k = 0; k < this.revealedCount; k++) {
+          this.computeCellColor(this.pcCellIndices[k], this.pcColors, k * 3);
+        }
+        if (this.pcGeom) this.pcGeom.attributes.color.needsUpdate = true;
       }
 
       reset() {
-        this.coveredCells.fill(0);
-        this.coveredCount = 0;
         this.revealed.fill(0);
         this.revealedCount = 0;
-        for (let i = 0; i < this.totalPoints; i++) {
-          this.displayPositions[i * 3 + 1] = -999;
-        }
-        this.pcGeom.attributes.position.needsUpdate = true;
-        for (const obj of this.worldObjects) {
-          if (obj.meshGroup) obj.meshGroup.visible = false;
-        }
+        if (this.pcGeom) this.pcGeom.setDrawRange(0, 0);
       }
 
-      getCoveragePercent() {
-        return (this.coveredCount / (this.gridRes * this.gridRes)) * 100;
-      }
+      getCoveragePercent() { return (this.revealedCount / this.totalCells) * 100; }
     }
 
     /* =========================================================================
      * 6. PERCEPTION MODULE (GroundingDINO + FastSAM + 2D-to-3D Fusion)
      * ========================================================================= */
     class PerceptionModule {
-      constructor(scene, worldObjects, geoProj) {
-        this.scene = scene;
-        this.worldObjects = worldObjects;
-        this.geoProj = geoProj;
-        this.bboxGroup = new THREE.Group();
-        this.scene.add(this.bboxGroup);
+      constructor(layer1Group) {
+        this.group = new THREE.Group();
+        layer1Group.add(this.group);
 
-        this.activeCategories = new Set(Object.keys(SEMANTIC_CATEGORIES));
+        this.activeCategories = new Set(Object.keys(SEMANTIC_STYLE));
+        this.confThreshold = 0.45;
         this.showBBoxes = true;
-        this.keyframeCounter = 0;
-        this.lastKeyframeTime = -1;
-        this.currentFrameDetections = [];
+        this.keyframeCount = 0;
+        this.lastKFTime = -1;
+        this.kfFlashAlpha = 0;
       }
 
       createLabelSprite(text, colorHex) {
-        const canvas = document.createElement('canvas');
-        canvas.width = 256;
-        canvas.height = 64;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 56;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(11, 17, 32, 0.88)';
         ctx.strokeStyle = colorHex;
         ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.roundRect(4, 8, 248, 48, 10);
-        ctx.fill();
-        ctx.stroke();
-
+        ctx.beginPath(); ctx.roundRect(4, 6, 248, 44, 8); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 20px monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(text, 128, 32);
+        ctx.font = 'bold 18px monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(text.slice(0, 22), 128, 28);
 
-        const tex = new THREE.CanvasTexture(canvas);
-        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-        const sprite = new THREE.Sprite(mat);
-        sprite.scale.set(11, 2.75, 1);
+        const tex = new THREE.CanvasTexture(c);
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+        sprite.scale.set(14, 3.1, 1);
+        sprite.layers.set(1);
         return sprite;
       }
 
-      /** Run simulated GroundingDINO + FastSAM keyframe inference & 2D-to-3D fusion */
-      processKeyframe(uavX, uavZ, timeSec, openRealm) {
-        // Trigger keyframe every ~0.35s
-        if (timeSec - this.lastKeyframeTime < 0.35) return false;
-        this.lastKeyframeTime = timeSec;
-        this.keyframeCounter++;
+      processKeyframe(uavPos, altAGL, timeSec, osmObjects) {
+        if (timeSec - this.lastKFTime < 0.38) {
+          this.kfFlashAlpha = Math.max(0, this.kfFlashAlpha - 0.06);
+          return false;
+        }
+        this.lastKFTime = timeSec;
+        this.keyframeCount++;
+        this.kfFlashAlpha = 1.0;
 
-        const halfW = 22, halfD = 18;
-        this.currentFrameDetections = [];
-        let newDiscovery = false;
+        const halfW = altAGL * 0.55;
+        const halfD = altAGL * 0.42;
 
-        for (const obj of this.worldObjects) {
-          if (Math.abs(obj.x - uavX) <= halfW && Math.abs(obj.z - uavZ) <= halfD) {
-            if (!this.activeCategories.has(obj.category)) continue;
-
+        for (const obj of osmObjects) {
+          if (!this.activeCategories.has(obj.category)) continue;
+          if (Math.abs(obj.cx - uavPos.x) <= halfW && Math.abs(obj.cz - uavPos.z) <= halfD) {
             obj.observations++;
-            // Multi-view Bayesian confidence accumulation
-            const baseConf = 0.72 + (obj.id.charCodeAt(4) % 15) * 0.01;
-            obj.confidence = Math.min(0.99, baseConf + Math.log1p(obj.observations) * 0.08);
-            this.currentFrameDetections.push(obj);
+            const base = 0.58 + ((obj.id.charCodeAt(4) || 50) % 22) * 0.01;
+            obj.confidence = Math.min(0.99, base + Math.log1p(obj.observations) * 0.09);
 
-            if (!obj.detected && obj.observations >= 1) {
+            if (!obj.detected && obj.confidence >= this.confThreshold) {
               obj.detected = true;
-              newDiscovery = true;
-              this.create3DAnnotation(obj);
+              this.add3DAnnotation(obj);
             }
           }
-        }
-
-        if (newDiscovery) {
-          openRealm.refreshSemanticColors(this.activeCategories);
         }
         return true;
       }
 
-      create3DAnnotation(obj) {
-        const catInfo = SEMANTIC_CATEGORIES[obj.category] || { color: '#38bdf8', hex: 0x38bdf8 };
-        // 3D Oriented Wireframe Bounding Box
-        const boxGeom = new THREE.BoxGeometry(obj.w + 0.8, obj.h + 0.8, obj.d + 0.8);
-        const edges = new THREE.EdgesGeometry(boxGeom);
-        const line = new THREE.LineSegments(
-          edges,
-          new THREE.LineBasicMaterial({ color: catInfo.hex, transparent: true, opacity: 0.9 })
-        );
-        line.position.set(obj.x, obj.y, obj.z);
-        line.rotation.y = -obj.yaw;
-        line.visible = this.showBBoxes && this.activeCategories.has(obj.category);
-        this.bboxGroup.add(line);
-        obj.bboxHelper = line;
+      add3DAnnotation(obj) {
+        const style = SEMANTIC_STYLE[obj.category] || { color: '#38bdf8', hex: 0x38bdf8 };
+        const w = Math.max(3, obj.maxX - obj.minX + 1.2);
+        const d = Math.max(3, obj.maxZ - obj.minZ + 1.2);
+        const h = Math.max(2, obj.height + 0.8);
 
-        // Floating 3D Label Sprite
-        const label = this.createLabelSprite(`${obj.category} ${(obj.confidence * 100).toFixed(0)}%`, catInfo.color);
-        label.position.set(obj.x, obj.y + obj.h / 2 + 2.8, obj.z);
-        label.visible = line.visible;
-        this.bboxGroup.add(label);
+        const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d));
+        const box = new THREE.LineSegments(
+          edges,
+          new THREE.LineBasicMaterial({ color: style.hex, transparent: true, opacity: 0.9 })
+        );
+        box.position.set(obj.cx, obj.groundY + h * 0.5, obj.cz);
+        box.layers.set(1);
+        box.visible = this.showBBoxes && this.activeCategories.has(obj.category);
+        this.group.add(box);
+        obj.bboxHelper = box;
+
+        const label = this.createLabelSprite(`${obj.category} ${(obj.confidence * 100).toFixed(0)}%`, style.color);
+        label.position.set(obj.cx, obj.groundY + h + 3.2, obj.cz);
+        label.visible = box.visible;
+        this.group.add(label);
         obj.labelSprite = label;
       }
 
-      applyCategoryFilter(categoriesSet, openRealm) {
-        this.activeCategories = categoriesSet;
-        for (const obj of this.worldObjects) {
-          const vis = this.showBBoxes && obj.detected && this.activeCategories.has(obj.category);
-          if (obj.bboxHelper) obj.bboxHelper.visible = vis;
-          if (obj.labelSprite) obj.labelSprite.visible = vis;
-        }
-        openRealm.refreshSemanticColors(this.activeCategories);
-      }
-
-      setBBoxVisibility(show) {
-        this.showBBoxes = show;
-        for (const obj of this.worldObjects) {
-          const vis = show && obj.detected && this.activeCategories.has(obj.category);
+      refreshVisibility(osmObjects) {
+        for (const obj of osmObjects) {
+          const vis = this.showBBoxes && obj.detected && this.activeCategories.has(obj.category) && obj.confidence >= this.confThreshold;
           if (obj.bboxHelper) obj.bboxHelper.visible = vis;
           if (obj.labelSprite) obj.labelSprite.visible = vis;
         }
       }
 
-      reset() {
-        this.keyframeCounter = 0;
-        this.lastKeyframeTime = -1;
-        this.currentFrameDetections = [];
-        for (const obj of this.worldObjects) {
-          obj.observations = 0;
-          obj.confidence = 0;
-          obj.detected = false;
-          if (obj.bboxHelper) { this.bboxGroup.remove(obj.bboxHelper); obj.bboxHelper = null; }
-          if (obj.labelSprite) { this.bboxGroup.remove(obj.labelSprite); obj.labelSprite = null; }
+      reset(osmObjects) {
+        this.keyframeCount = 0;
+        this.lastKFTime = -1;
+        disposeGroup(this.group);
+        for (const obj of osmObjects) {
+          obj.observations = 0; obj.confidence = 0; obj.detected = false;
+          obj.bboxHelper = null; obj.labelSprite = null;
         }
       }
     }
 
     /* =========================================================================
-     * 7. LIVE 2D NADIR CAMERA FEED RENDERER (GroundingDINO BBox + FastSAM Mask)
+     * 7. MAIN APPLICATION CONTROLLER
      * ========================================================================= */
-    function renderNadirFeed(canvas, orthoCanvas, uavPos, uavYaw, worldObjects, activeCategories) {
-      const ctx = canvas.getContext('2d');
-      const W = canvas.width;
-      const H = canvas.height;
-      const S = orthoCanvas.width;
+    class AppController {
+      constructor() {
+        this.container = document.getElementById('viewport-3d');
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x0b1120);
+        this.scene.fog = new THREE.FogExp2(0x0b1120, 0.0014);
 
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, W, H);
+        // Main Orbit Camera (renders Layer 0 + Layer 1)
+        this.camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 2500);
+        this.camera.layers.enable(1);
 
-      // Meters visible in 2D nadir feed (44m x 33m)
-      const viewMetersW = 44;
-      const pxPerMeter = W / viewMetersW;
-      const orthoPxPerMeter = S / WORLD_SIZE;
+        // Real 3D Downward UAV Optical Camera (renders ONLY Layer 0: real world!)
+        this.droneCamera = new THREE.PerspectiveCamera(56, 4 / 3, 1.0, 1000);
+        this.droneCamera.layers.set(0);
 
-      ctx.save();
-      ctx.translate(W / 2, H / 2);
-      ctx.rotate(uavYaw); // Align with drone heading
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.container.appendChild(this.renderer.domElement);
 
-      // Draw cropped orthophoto centered on UAV
-      const uavOrthoX = (uavPos.x + HALF_WORLD) * orthoPxPerMeter;
-      const uavOrthoY = (uavPos.z + HALF_WORLD) * orthoPxPerMeter;
-      const scale = pxPerMeter / orthoPxPerMeter;
-      ctx.scale(scale, scale);
-      ctx.drawImage(orthoCanvas, -uavOrthoX, -uavOrthoY);
-      ctx.restore();
+        this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+        this.controls.enableDamping = true;
+        this.controls.dampingFactor = 0.06;
+        this.controls.maxPolarAngle = Math.PI / 2 - 0.04;
 
-      // Overlay FastSAM Semi-transparent Masks & GroundingDINO 2D BBoxes
-      for (const obj of worldObjects) {
-        if (!activeCategories.has(obj.category)) continue;
-        const dx = obj.x - uavPos.x;
-        const dz = obj.z - uavPos.z;
-        if (Math.abs(dx) > 26 || Math.abs(dz) > 22) continue;
+        // Lighting (enabled on Layer 0 and Layer 1)
+        const amb = new THREE.AmbientLight(0xdbeafe, 0.85);
+        amb.layers.enable(1);
+        this.scene.add(amb);
 
-        // Transform world offset into rotated nadir camera frame
-        const cosY = Math.cos(uavYaw), sinY = Math.sin(uavYaw);
-        const rx = dx * cosY - dz * sinY;
-        const rz = dx * sinY + dz * cosY;
+        const sun = new THREE.DirectionalLight(0xffffff, 1.25);
+        sun.position.set(160, 260, 120);
+        sun.layers.enable(1);
+        this.scene.add(sun);
 
-        const cx = W / 2 + rx * pxPerMeter;
-        const cy = H / 2 + rz * pxPerMeter;
-        const bw = Math.max(12, obj.w * pxPerMeter);
-        const bh = Math.max(12, obj.d * pxPerMeter);
+        // Scene Layer Groups
+        this.worldLayer0 = new THREE.Group(); // Real Earth: terrain, Esri ortho, OSM buildings, vehicles
+        this.overlayLayer1 = new THREE.Group(); // Debug/Sim: UAV, trajectories, rays, PC, DSM, bboxes
+        this.scene.add(this.worldLayer0);
+        this.scene.add(this.overlayLayer1);
 
-        const cat = SEMANTIC_CATEGORIES[obj.category] || { color: '#38bdf8', bg: 'rgba(56,189,248,0.3)' };
+        // Modules
+        this.orthoSlam = new OrthoSLAMModule(this.overlayLayer1);
+        this.openRealm = new OpenREALMModule(this.overlayLayer1);
+        this.perception = new PerceptionModule(this.overlayLayer1);
 
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(uavYaw + obj.yaw);
+        // State
+        this.geo = null;
+        this.earthLoader = null;
+        this.terrainMesh = null;
+        this.osmGroup = null;
+        this.isPlaying = true;
+        this.speed = 1.0;
+        this.progress = 0;
+        this.cameraMode = 'free';
+        this.focusTarget = null;
+        this.lastTime = performance.now();
+        this.lastTableTime = 0;
 
-        // FastSAM Mask (organic blob/polygon)
-        ctx.fillStyle = cat.bg;
+        this.camCanvas = document.getElementById('drone-cam-canvas');
+        this.camCtx = this.camCanvas.getContext('2d');
+
+        this.bindUI();
+        this.loadLocation(PRESETS.eth.lat, PRESETS.eth.lon, PRESETS.eth.name);
+        this.animate(performance.now());
+      }
+
+      /** Load a real-world Earth location (Esri + AWS DEM + OSM) and rebuild 3D world */
+      async loadLocation(lat, lon, label = '') {
+        const overlay = document.getElementById('loading-overlay');
+        overlay.classList.remove('hidden');
+        document.getElementById('load-location-name').textContent =
+          `${label || '自定义区域'} (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+
+        this.isPlaying = false;
+        this.progress = 0;
+
+        // Dispose previous world cleanly
+        disposeGroup(this.worldLayer0);
+        this.perception.reset([]);
+
+        this.geo = new GeoEngine(lat, lon, 18, 5);
+        this.earthLoader = new RealEarthLoader(this.geo);
+
+        // Run Esri Satellite, AWS Terrarium DEM, and OSM Overpass in parallel
+        await Promise.all([
+          this.earthLoader.loadEsriSatellite(),
+          this.earthLoader.loadTerrariumDEM(),
+          this.earthLoader.loadOSMFeatures(),
+        ]);
+
+        // Update OSM status badge
+        const osmBadge = document.getElementById('osm-status-badge');
+        osmBadge.textContent = this.earthLoader.usedOsmFallback ? 'OSM 离线回退' : `OSM 实景 (${this.earthLoader.osmObjects.length})`;
+        osmBadge.className = `badge hide-sm ${this.earthLoader.usedOsmFallback ? 'badge-amber' : 'badge-emerald'}`;
+
+        // Build Real-Earth 3D Terrain & OSM Buildings on Layer 0
+        this.buildRealEarthMeshes();
+
+        // Configure OrthoSLAM & Bake OpenREALM 160x160 spatial grid
+        this.orthoSlam.configureForSpan(this.geo.spanMeters, document.getElementById('select-pattern').value);
+        this.openRealm.bakeForLocation(this.geo, this.earthLoader);
+
+        // Reset Main Camera to frame the real-world site
+        const d = this.geo.spanMeters * 0.65;
+        this.camera.position.set(d, d * 0.72, d);
+        this.controls.target.set(0, 10, 0);
+        this.controls.update();
+
+        this.isPlaying = true;
+        document.getElementById('btn-play').textContent = '⏸ 暂停';
+        overlay.classList.add('hidden');
+        showToast(`已加载真实区域: ${label || `${lat.toFixed(3)}, ${lon.toFixed(3)}`} (跨度 ${Math.round(this.geo.spanMeters)}m)`);
+      }
+
+      /** Construct Terrain Mesh (Esri Texture + AWS DEM) and Extruded OSM 3D Buildings */
+      buildRealEarthMeshes() {
+        const span = this.geo.spanMeters;
+        const res = this.earthLoader.demGridRes;
+
+        // 1. Terrain Mesh with Esri World Imagery Texture
+        const esriTex = new THREE.CanvasTexture(this.earthLoader.esriCanvas);
+        esriTex.colorSpace = THREE.SRGBColorSpace;
+        esriTex.anisotropy = 8;
+
+        const tGeom = new THREE.PlaneGeometry(span, span, res, res);
+        tGeom.rotateX(-Math.PI / 2);
+        const pos = tGeom.attributes.position;
+        for (let k = 0; k < pos.count; k++) {
+          const px = pos.getX(k), pz = pos.getZ(k);
+          pos.setY(k, this.earthLoader.getGroundHeight(px, pz));
+        }
+        tGeom.computeVertexNormals();
+
+        this.terrainMesh = new THREE.Mesh(
+          tGeom,
+          new THREE.MeshStandardMaterial({ map: esriTex, roughness: 0.92, metalness: 0.04 })
+        );
+        this.terrainMesh.visible = document.getElementById('chk-terrain').checked;
+        this.worldLayer0.add(this.terrainMesh);
+
+        // 2. Real OSM 3D Buildings & Vehicles
+        this.osmGroup = new THREE.Group();
+        this.osmGroup.visible = document.getElementById('chk-osm').checked;
+        this.worldLayer0.add(this.osmGroup);
+
+        const roofMat = new THREE.MeshStandardMaterial({ map: esriTex, roughness: 0.85, metalness: 0.08 });
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75, metalness: 0.12 });
+        const vehMats = [0xe2e8f0, 0xef4444, 0x3b82f6, 0xf59e0b, 0x64748b].map(
+          c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.3 })
+        );
+
+        let vehIdx = 0;
+        for (const obj of this.earthLoader.osmObjects) {
+          if (obj.category === 'building' && obj.polygon && obj.polygon.length >= 3) {
+            const shape = new THREE.Shape();
+            shape.moveTo(obj.polygon[0].x, -obj.polygon[0].z);
+            for (let i = 1; i < obj.polygon.length; i++) {
+              shape.lineTo(obj.polygon[i].x, -obj.polygon[i].z);
+            }
+            shape.closePath();
+
+            // Extrude building with -4m foundation below ground to prevent floating on slopes
+            const totalH = obj.height + 4.0;
+            const geom = new THREE.ExtrudeGeometry(shape, { depth: totalH, bevelEnabled: false });
+            geom.rotateX(-Math.PI / 2);
+
+            // Map roof UVs directly onto Esri satellite canvas (u, 1 - v)
+            const uv = geom.attributes.uv;
+            const pAttr = geom.attributes.position;
+            for (let k = 0; k < pAttr.count; k++) {
+              const vx = pAttr.getX(k), vz = pAttr.getZ(k);
+              const { u, v } = this.geo.localXZToUV(vx, vz);
+              uv.setXY(k, u, 1 - v);
+            }
+            uv.needsUpdate = true;
+
+            const mesh = new THREE.Mesh(geom, [roofMat, wallMat]);
+            mesh.position.y = obj.groundY - 4.0;
+            this.osmGroup.add(mesh);
+          } else if (obj.category === 'vehicle') {
+            const vMesh = new THREE.Mesh(
+              new THREE.BoxGeometry(2.1, 1.5, 4.4),
+              vehMats[vehIdx++ % vehMats.length]
+            );
+            vMesh.position.set(obj.cx, obj.groundY + 0.8, obj.cz);
+            vMesh.rotation.y = obj.yaw || 0;
+            this.osmGroup.add(vMesh);
+          }
+        }
+
+        setLayerRecursive(this.worldLayer0, 0);
+      }
+
+      /** Render REAL 3D downward droneCamera, blit to 2D canvas, and draw projected FastSAM/DINO HUD */
+      renderDownwardCameraHUD(uavPos, yaw, pitch, roll, groundY) {
+        const W = window.innerWidth;
+        const H = window.innerHeight;
+        const dpr = this.renderer.getPixelRatio();
+        const pipW = 320, pipH = 240;
+
+        // Position downward 3D perspective camera under UAV looking straight down (nadir)
+        this.droneCamera.position.set(uavPos.x, uavPos.y - 0.6, uavPos.z);
+        this.droneCamera.up.set(Math.sin(yaw), 0, Math.cos(yaw));
+        this.droneCamera.lookAt(
+          uavPos.x + Math.sin(pitch) * 3,
+          groundY,
+          uavPos.z + Math.sin(roll) * 3
+        );
+        this.droneCamera.updateMatrixWorld();
+
+        // Render Layer 0 ONLY into top-left scissor of WebGLRenderer
+        this.renderer.setScissorTest(true);
+        this.renderer.setViewport(0, H - pipH, pipW, pipH);
+        this.renderer.setScissor(0, H - pipH, pipW, pipH);
+        this.renderer.clear();
+        this.renderer.render(this.scene, this.droneCamera);
+        this.renderer.setScissorTest(false);
+
+        // Blit real 3D downward render synchronously onto right-panel 2D canvas
+        const ctx = this.camCtx;
+        const cw = this.camCanvas.width, ch = this.camCanvas.height;
+        ctx.drawImage(this.renderer.domElement, 0, 0, pipW * dpr, pipH * dpr, 0, 0, cw, ch);
+
+        // Project visible 3D OSM objects through droneCamera for frame-accurate FastSAM masks & DINO boxes
+        const proj = new THREE.Vector3();
+        let detInFrame = 0;
+
+        for (const obj of this.earthLoader.osmObjects) {
+          if (!this.perception.activeCategories.has(obj.category)) continue;
+          if (Math.abs(obj.cx - uavPos.x) > this.orthoSlam.altAGL * 0.75 ||
+              Math.abs(obj.cz - uavPos.z) > this.orthoSlam.altAGL * 0.75) continue;
+
+          const style = SEMANTIC_STYLE[obj.category] || { color: '#38bdf8', fill: 'rgba(56,189,248,0.28)' };
+          let minSX = Infinity, maxSX = -Infinity, minSY = Infinity, maxSY = -Infinity;
+
+          if (obj.polygon && obj.polygon.length >= 3) {
+            ctx.beginPath();
+            let valid = false;
+            for (let i = 0; i < obj.polygon.length; i++) {
+              proj.set(obj.polygon[i].x, obj.groundY + obj.height, obj.polygon[i].z).project(this.droneCamera);
+              if (proj.z > 1) continue;
+              const sx = (proj.x * 0.5 + 0.5) * cw;
+              const sy = (-proj.y * 0.5 + 0.5) * ch;
+              if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+              if (sx < minSX) minSX = sx; if (sx > maxSX) maxSX = sx;
+              if (sy < minSY) minSY = sy; if (sy > maxSY) maxSY = sy;
+              valid = true;
+            }
+            if (!valid || maxSX < 0 || minSX > cw || maxSY < 0 || minSY > ch) continue;
+            ctx.closePath();
+            ctx.fillStyle = style.fill;
+            ctx.fill(); // FastSAM translucent polygon segmentation mask
+          } else {
+            // Vehicle 2D projected box
+            proj.set(obj.cx, obj.groundY + 1.5, obj.cz).project(this.droneCamera);
+            if (proj.z > 1 || Math.abs(proj.x) > 1.05 || Math.abs(proj.y) > 1.05) continue;
+            const sx = (proj.x * 0.5 + 0.5) * cw;
+            const sy = (-proj.y * 0.5 + 0.5) * ch;
+            minSX = sx - 10; maxSX = sx + 10; minSY = sy - 7; maxSY = sy + 7;
+            ctx.fillStyle = style.fill;
+            ctx.fillRect(minSX, minSY, 20, 14);
+          }
+
+          // GroundingDINO 2D Bounding Box + Confidence Label
+          detInFrame++;
+          ctx.strokeStyle = style.color;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(minSX, minSY, Math.max(8, maxSX - minSX), Math.max(8, maxSY - minSY));
+
+          const conf = obj.confidence > 0 ? Math.round(obj.confidence * 100) : 82;
+          const tag = `${obj.category} ${conf}%`;
+          ctx.font = 'bold 9px monospace';
+          const tw = ctx.measureText(tag).width + 6;
+          ctx.fillStyle = 'rgba(11, 17, 32, 0.85)';
+          ctx.fillRect(minSX, Math.max(0, minSY - 13), tw, 12);
+          ctx.fillStyle = style.color;
+          ctx.fillText(tag, minSX + 3, Math.max(9, minSY - 4));
+        }
+
+        // FPV Optical HUD: Crosshair, REC, GSD, AGL, WGS84, Keyframe Flash
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        if (obj.category === 'tree' || obj.category === 'storage tank' || obj.category === 'helipad') {
-          ctx.ellipse(0, 0, bw * 0.52, bh * 0.52, 0, 0, Math.PI * 2);
-        } else {
-          ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 4);
+        ctx.moveTo(cw / 2 - 12, ch / 2); ctx.lineTo(cw / 2 + 12, ch / 2);
+        ctx.moveTo(cw / 2, ch / 2 - 12); ctx.lineTo(cw / 2, ch / 2 + 12);
+        ctx.stroke();
+
+        // Keyframe trigger flash border
+        if (this.perception.kfFlashAlpha > 0.05) {
+          ctx.strokeStyle = `rgba(16, 185, 129, ${this.perception.kfFlashAlpha * 0.8})`;
+          ctx.lineWidth = 4;
+          ctx.strokeRect(2, 2, cw - 4, ch - 4);
         }
-        ctx.fill();
 
-        // GroundingDINO 2D Bounding Box
-        ctx.strokeStyle = cat.color;
-        ctx.lineWidth = 1.6;
-        ctx.strokeRect(-bw / 2 - 2, -bh / 2 - 2, bw + 4, bh + 4);
-        ctx.restore();
+        // Top-left REC + Keyframe HUD
+        ctx.fillStyle = 'rgba(11, 17, 32, 0.72)';
+        ctx.fillRect(6, 6, 148, 18);
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(14, 15, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 10px monospace';
+        ctx.fillText(`REC · KF#${String(this.perception.keyframeCount).padStart(3, '0')} · DET:${detInFrame}`, 22, 18);
 
-        // Label Pill
-        const conf = obj.confidence > 0 ? (obj.confidence * 100).toFixed(0) : '86';
-        const tag = `${obj.category} ${conf}%`;
-        ctx.font = 'bold 9px monospace';
-        const tw = ctx.measureText(tag).width + 6;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-        ctx.fillRect(cx - bw / 2 - 2, cy - bh / 2 - 14, tw, 12);
-        ctx.fillStyle = cat.color;
-        ctx.fillText(tag, cx - bw / 2 + 1, cy - bh / 2 - 5);
+        // Bottom Telemetry Bar (GSD cm/px, AGL, WGS84)
+        const gsdCm = ((2 * this.orthoSlam.altAGL * Math.tan(28 * Math.PI / 180)) / ch) * 100;
+        const wgs = this.geo.localToWGS84(uavPos.x, uavPos.y, uavPos.z);
+        ctx.fillStyle = 'rgba(11, 17, 32, 0.78)';
+        ctx.fillRect(0, ch - 20, cw, 20);
+        ctx.fillStyle = '#67e8f9';
+        ctx.font = '10px monospace';
+        ctx.fillText(`GSD:${gsdCm.toFixed(1)}cm/px | AGL:${this.orthoSlam.altAGL}m | ${wgs.lat.toFixed(5)}, ${wgs.lon.toFixed(5)}`, 8, ch - 6);
       }
-    }
 
-    /* =========================================================================
-     * 8. MAIN APPLICATION BOOTSTRAP & INTERACTION CONTROLLER
-     * ========================================================================= */
-    function initApp() {
-      const container = document.getElementById('viewport-3d');
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0b1120);
-      scene.fog = new THREE.FogExp2(0x0b1120, 0.0022);
-
-      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.5, 1000);
-      camera.position.set(115, 95, 125);
-
-      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      container.appendChild(renderer.domElement);
-
-      const controls = new OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-      controls.dampingFactor = 0.06;
-      controls.maxPolarAngle = Math.PI / 2 - 0.04;
-      controls.target.set(0, 5, 0);
-
-      // Lighting
-      scene.add(new THREE.AmbientLight(0xcbd5e1, 0.75));
-      const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
-      dirLight.position.set(80, 140, 60);
-      scene.add(dirLight);
-
-      // Core Modules
-      const geoProj = new GeoProjection();
-      const worldGen = new SyntheticWorldGenerator();
-
-      // Prior Orthophoto Ground Plane
-      const orthoTex = new THREE.CanvasTexture(worldGen.orthoCanvas);
-      orthoTex.anisotropy = 8;
-      const orthoPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE),
-        new THREE.MeshStandardMaterial({ map: orthoTex, roughness: 0.9, metalness: 0.05 })
-      );
-      orthoPlane.rotation.x = -Math.PI / 2;
-      scene.add(orthoPlane);
-
-      // Subtle Outer Grid Helper
-      const gridHelper = new THREE.GridHelper(WORLD_SIZE, 20, 0x1e293b, 0x1e293b);
-      gridHelper.position.y = 0.05;
-      scene.add(gridHelper);
-
-      const orthoSlam = new OrthoSLAMModule(scene);
-      const openRealm = new OpenREALMModule(scene, worldGen.objects);
-      const perception = new PerceptionModule(scene, worldGen.objects, geoProj);
-
-      // Simulation State
-      let isPlaying = true;
-      let speed = 1.0;
-      let progress = 0; // 0 to 1
-      let cameraMode = 'free';
-      let focusTarget = null;
-      let lastTime = performance.now();
-      let lastTableUpdate = 0;
-
-      // Populate Category Chips
-      const chipsContainer = document.getElementById('category-chips');
-      function renderCategoryChips() {
-        chipsContainer.innerHTML = '';
-        for (const [cat, info] of Object.entries(SEMANTIC_CATEGORIES)) {
-          const active = perception.activeCategories.has(cat);
-          const btn = document.createElement('button');
-          btn.className = `px-2 py-0.5 rounded-full text-[10px] font-mono border transition flex items-center gap-1 ${
-            active
-              ? 'bg-slate-800 text-slate-100 border-slate-600'
-              : 'bg-slate-900/50 text-slate-500 border-slate-800 line-through'
-          }`;
-          btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full" style="background:${info.color}"></span>${cat}`;
-          btn.onclick = () => {
-            const next = new Set(perception.activeCategories);
-            if (next.has(cat)) next.delete(cat); else next.add(cat);
-            document.getElementById('input-prompt').value = Array.from(next).join(', ');
-            perception.applyCategoryFilter(next, openRealm);
-            renderCategoryChips();
-            updateSemanticTable();
-          };
-          chipsContainer.appendChild(btn);
-        }
-      }
-      renderCategoryChips();
-
-      // Update Georeferenced Semantic Objects Table
-      function updateSemanticTable() {
-        const tbody = document.getElementById('semantic-table-body');
-        const detected = worldGen.objects
-          .filter(o => o.detected && perception.activeCategories.has(o.category))
+      updateGeoObjectTable() {
+        if (!this.earthLoader) return;
+        const tbody = document.getElementById('geo-table-body');
+        const list = this.earthLoader.osmObjects
+          .filter(o => o.detected && this.perception.activeCategories.has(o.category) && o.confidence >= this.perception.confThreshold)
           .sort((a, b) => b.observations - a.observations);
 
-        document.getElementById('obj-table-count').textContent = detected.length;
-        if (detected.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="3" class="py-4 text-center text-slate-500">等待无人机扫描重建目标...</td></tr>';
+        document.getElementById('obj-count').textContent = list.length;
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:18px; color:var(--text-muted);">等待无人机扫描发现真实地物...</td></tr>';
           return;
         }
 
-        tbody.innerHTML = detected.map(obj => {
-          const wgs = geoProj.localToWGS84(obj.x, obj.y, obj.z);
-          const cat = SEMANTIC_CATEGORIES[obj.category] || { color: '#38bdf8' };
+        tbody.innerHTML = list.slice(0, 60).map(o => {
+          const wgs = this.geo.localToWGS84(o.cx, o.groundY + o.height, o.cz);
+          const col = SEMANTIC_STYLE[o.category]?.color || '#38bdf8';
           return `
-            <tr data-obj-id="${obj.id}" class="hover:bg-slate-800/80 cursor-pointer transition">
-              <td class="py-1.5 px-2">
-                <div class="flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${cat.color}"></span>
-                  <span class="text-slate-200 font-semibold">${obj.category}</span>
+            <tr data-id="${o.id}">
+              <td>
+                <div style="display:flex; align-items:center; gap:4px;">
+                  <span class="dot" style="background:${col};"></span>
+                  <span style="color:#f8fafc; font-weight:600;">${o.name.slice(0, 14)}</span>
                 </div>
-                <div class="text-[9px] text-slate-400 pl-3.5">${(obj.confidence * 100).toFixed(1)}% · ${obj.id}</div>
+                <div style="font-size:9px; color:var(--text-muted); padding-left:11px;">${o.category} · ${o.id}</div>
               </td>
-              <td class="py-1.5 px-1.5 text-cyan-300/90">
-                <div>${wgs.lat.toFixed(5)}°N</div>
-                <div class="text-slate-400">${wgs.lon.toFixed(5)}°E</div>
+              <td>
+                <div style="color:var(--amber);">${(o.confidence * 100).toFixed(0)}%</div>
+                <div style="color:var(--violet);">${o.observations}帧</div>
               </td>
-              <td class="py-1.5 px-1.5 text-right">
-                <div class="text-emerald-300">${wgs.alt.toFixed(1)}m</div>
-                <div class="text-violet-300">${obj.observations} 帧</div>
+              <td style="color:var(--cyan-light);">
+                <div>${wgs.lat.toFixed(5)}°</div>
+                <div style="color:var(--text-muted);">${wgs.lon.toFixed(5)}°</div>
               </td>
+              <td style="text-align:right; color:var(--emerald);">${o.height.toFixed(1)}m</td>
             </tr>
           `;
         }).join('');
 
-        // Bind row click to focus camera
-        tbody.querySelectorAll('tr[data-obj-id]').forEach(row => {
-          row.onclick = () => {
-            const obj = worldGen.objects.find(o => o.id === row.dataset.objId);
+        tbody.querySelectorAll('tr[data-id]').forEach(tr => {
+          tr.onclick = () => {
+            const obj = this.earthLoader.osmObjects.find(x => x.id === tr.dataset.id);
             if (obj) {
-              cameraMode = 'free';
-              focusTarget = new THREE.Vector3(obj.x, obj.y, obj.z);
-              showToast(`已定位至 ${obj.category} (${obj.id})`, 'info');
+              this.cameraMode = 'free';
+              this.focusTarget = new THREE.Vector3(obj.cx, obj.groundY + obj.height * 0.5, obj.cz);
+              showToast(`已聚焦真实目标: ${obj.name} (${obj.category})`);
             }
           };
         });
       }
 
-      /* ---------------- UI Event Bindings ---------------- */
-      document.getElementById('btn-toggle-left').onclick = () => {
-        document.getElementById('panel-left').classList.toggle('collapsed');
-      };
-      document.getElementById('btn-toggle-right').onclick = () => {
-        document.getElementById('panel-right').classList.toggle('collapsed');
-      };
-
-      const btnPlayPause = document.getElementById('btn-play-pause');
-      btnPlayPause.onclick = () => {
-        isPlaying = !isPlaying;
-        document.getElementById('icon-play-pause').textContent = isPlaying ? '⏸' : '▶';
-        document.getElementById('label-play-pause').textContent = isPlaying ? '暂停' : '继续';
-      };
-
-      document.getElementById('btn-reset').onclick = () => {
-        progress = 0;
-        orthoSlam.reset();
-        openRealm.reset();
-        perception.reset();
-        updateSemanticTable();
-        showToast('仿真任务已重置', 'info');
-      };
-
-      document.getElementById('select-speed').onchange = (e) => {
-        speed = parseFloat(e.target.value);
-      };
-
-      document.getElementById('select-pattern').onchange = (e) => {
-        progress = 0;
-        orthoSlam.setPattern(e.target.value);
-        openRealm.reset();
-        perception.reset();
-        updateSemanticTable();
-        showToast(`已切换航线: ${e.target.options[e.target.selectedIndex].text}`, 'info');
-      };
-
-      document.getElementById('timeline-scrubber').oninput = (e) => {
-        progress = parseFloat(e.target.value) / 1000;
-      };
-
-      // GroundingDINO Prompt Apply
-      document.getElementById('btn-apply-prompt').onclick = () => {
-        const raw = document.getElementById('input-prompt').value;
-        const parsed = raw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-        const validSet = new Set(parsed.filter(c => SEMANTIC_CATEGORIES[c]));
-        if (validSet.size === 0) {
-          showToast('未匹配到有效类别，支持: building, vehicle, solar panel, helipad, tree, storage tank', 'error');
-          return;
-        }
-        perception.applyCategoryFilter(validSet, openRealm);
-        renderCategoryChips();
-        updateSemanticTable();
-        showToast(`GroundingDINO 提示词已更新 (${validSet.size} 类)`, 'success');
-      };
-
-      // Layer Toggles
-      document.getElementById('toggle-ortho').onchange = (e) => { orthoPlane.visible = e.target.checked; };
-      document.getElementById('toggle-orthoslam').onchange = (e) => {
-        orthoSlam.setVisibility(e.target.checked, document.getElementById('toggle-drift').checked);
-      };
-      document.getElementById('toggle-drift').onchange = (e) => {
-        orthoSlam.setVisibility(document.getElementById('toggle-orthoslam').checked, e.target.checked);
-      };
-      document.getElementById('toggle-pointcloud').onchange = (e) => { openRealm.pointCloudGroup.visible = e.target.checked; };
-      document.getElementById('toggle-dsm').onchange = (e) => { openRealm.dsmGroup.visible = e.target.checked; };
-      document.getElementById('toggle-semantic-color').onchange = (e) => {
-        openRealm.semanticColorEnabled = e.target.checked;
-        openRealm.refreshSemanticColors(perception.activeCategories);
-      };
-      document.getElementById('toggle-bboxes').onchange = (e) => { perception.setBBoxVisibility(e.target.checked); };
-
-      // Camera Presets
-      document.querySelectorAll('.cam-preset-btn').forEach(btn => {
-        btn.onclick = () => {
-          const mode = btn.dataset.cam;
-          focusTarget = null;
-          if (mode === 'reset') {
-            cameraMode = 'free';
-            camera.position.set(115, 95, 125);
-            controls.target.set(0, 5, 0);
-          } else if (mode === 'top') {
-            cameraMode = 'free';
-            camera.position.set(0, 210, 0.1);
-            controls.target.set(0, 0, 0);
-          } else {
-            cameraMode = mode;
-          }
-          showToast(`视角模式: ${btn.textContent}`, 'info');
-        };
-      });
-
-      // Export WGS84 GeoJSON (RFC 7946)
-      document.getElementById('btn-export-geojson').onclick = () => {
-        const features = worldGen.objects
-          .filter(o => o.detected && perception.activeCategories.has(o.category))
+      exportGeoJSON() {
+        if (!this.earthLoader) return;
+        const features = this.earthLoader.osmObjects
+          .filter(o => o.detected && this.perception.activeCategories.has(o.category) && o.confidence >= this.perception.confThreshold)
           .map(o => {
-            const wgs = geoProj.localToWGS84(o.x, o.y, o.z);
+            let geometry;
+            if (!o.isPoint && o.polygon && o.polygon.length >= 3) {
+              const ring = o.polygon.map(p => {
+                const w = this.geo.localToWGS84(p.x, o.groundY + o.height, p.z);
+                return [Number(w.lon.toFixed(7)), Number(w.lat.toFixed(7)), Number(w.alt.toFixed(2))];
+              });
+              ring.push(ring[0]); // Close RFC 7946 polygon ring
+              geometry = { type: 'Polygon', coordinates: [ring] };
+            } else {
+              const w = this.geo.localToWGS84(o.cx, o.groundY + o.height, o.cz);
+              geometry = { type: 'Point', coordinates: [Number(w.lon.toFixed(7)), Number(w.lat.toFixed(7)), Number(w.alt.toFixed(2))] };
+            }
             return {
               type: 'Feature',
-              geometry: {
-                type: 'Point',
-                coordinates: [Number(wgs.lon.toFixed(7)), Number(wgs.lat.toFixed(7)), Number(wgs.alt.toFixed(2))],
-              },
+              geometry,
               properties: {
-                id: o.id,
-                category: o.category,
+                id: o.id, name: o.name, category: o.category,
                 confidence: Number(o.confidence.toFixed(3)),
-                observations: o.observations,
-                dimensions_m: { width: o.w, height: o.h, depth: o.d },
-                pipeline: 'OrthoSLAM+OpenREALM+GroundingDINO+FastSAM',
+                observations: o.observations, height_m: Number(o.height.toFixed(2)),
               },
             };
           });
 
-        const geojson = {
-          type: 'FeatureCollection',
-          name: 'AeroGeoSem_Detections',
-          crs: { type: 'name', properties: { name: 'urn:ogc:def:crs:OGC:1.3:CRS84' } },
-          features,
-        };
-
-        const blob = new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/geo+json' });
+        const fc = { type: 'FeatureCollection', name: 'AeroGeoSem_RealEarth_Detections', features };
+        const blob = new Blob([JSON.stringify(fc, null, 2)], { type: 'application/geo+json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = `aerogeosem_wgs84_${Date.now()}.geojson`;
-        a.click();
+        a.href = url; a.download = `aerogeosem_earth_${Date.now()}.geojson`; a.click();
         URL.revokeObjectURL(url);
-        showToast(`已导出 ${features.length} 个地理配准目标 (GeoJSON)`, 'success');
-      };
-
-      // Import Real Pipeline JSON
-      const fileInput = document.getElementById('file-import-json');
-      document.getElementById('btn-import-json').onclick = () => fileInput.click();
-      fileInput.onchange = (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          try {
-            const data = JSON.parse(ev.target.result);
-            const count = Array.isArray(data.features) ? data.features.length : (Array.isArray(data.objects) ? data.objects.length : 0);
-            showToast(`已解析任务清单 ${file.name} (${count} 条语义记录)`, 'success');
-          } catch (err) {
-            showToast('JSON 解析失败，请检查文件格式', 'error');
-          }
-        };
-        reader.readAsText(file);
-        fileInput.value = '';
-      };
-
-      // Responsive Resize
-      window.addEventListener('resize', () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      });
-
-      /* ---------------- Main Animation Loop ---------------- */
-      const nadirCanvas = document.getElementById('nadir-canvas');
-
-      function animate(now) {
-        requestAnimationFrame(animate);
-        const dt = Math.min((now - lastTime) / 1000, 0.1);
-        lastTime = now;
-        const timeSec = now / 1000;
-
-        if (isPlaying) {
-          progress += dt * 0.018 * speed;
-          if (progress >= 1.0) progress = 0; // Loop mission
-        }
-
-        // 1. Update OrthoSLAM 6-DoF Pose & Trajectory
-        const { pos, yaw, pitch, roll } = orthoSlam.update(progress, timeSec);
-
-        // 2. Update OpenREALM Incremental 3D Point Cloud & DSM
-        openRealm.revealInFrustum(pos.x, pos.z);
-
-        // 3. Update GroundingDINO + FastSAM Keyframe Inference & 2D-to-3D Fusion
-        const kfTriggered = perception.processKeyframe(pos.x, pos.z, timeSec, openRealm);
-
-        // 4. Render Live 2D Nadir Camera Feed
-        renderNadirFeed(nadirCanvas, worldGen.orthoCanvas, pos, yaw, worldGen.objects, perception.activeCategories);
-
-        // 5. Camera Follow / Smooth Focus
-        if (cameraMode === 'follow') {
-          const desiredPos = new THREE.Vector3(pos.x - Math.sin(yaw) * 36, pos.y + 24, pos.z - Math.cos(yaw) * 36);
-          camera.position.lerp(desiredPos, 0.06);
-          controls.target.lerp(new THREE.Vector3(pos.x, 4, pos.z), 0.08);
-        } else if (focusTarget) {
-          controls.target.lerp(focusTarget, 0.08);
-          if (controls.target.distanceTo(focusTarget) < 0.5) focusTarget = null;
-        }
-
-        // 6. Update Telemetry HUD
-        const wgs = geoProj.localToWGS84(pos.x, pos.y, pos.z);
-        document.getElementById('timeline-scrubber').value = Math.round(progress * 1000);
-        document.getElementById('timeline-pct').textContent = `${Math.round(progress * 100)}%`;
-        document.getElementById('tel-latlon').textContent = `${wgs.lat.toFixed(5)}° N`;
-        document.getElementById('tel-lon').textContent = `${wgs.lon.toFixed(5)}° E`;
-        document.getElementById('tel-alt').textContent = `${wgs.alt.toFixed(1)} m MSL`;
-        document.getElementById('tel-att').textContent = `${Math.round(yaw * 180 / Math.PI)}° / ${(pitch * 180 / Math.PI).toFixed(1)}° / ${(roll * 180 / Math.PI).toFixed(1)}°`;
-        document.getElementById('tel-cov').textContent = `${openRealm.getCoveragePercent().toFixed(1)}% · ${openRealm.revealedCount.toLocaleString()} pts`;
-        document.getElementById('hud-kf').textContent = `KF #${String(perception.keyframeCounter).padStart(3, '0')}`;
-        document.getElementById('hud-det-count').textContent = `DET: ${perception.currentFrameDetections.length}`;
-
-        if (kfTriggered || now - lastTableUpdate > 900) {
-          lastTableUpdate = now;
-          updateSemanticTable();
-          // Subtle realistic latency jitter
-          document.getElementById('lat-slam').textContent = 12 + Math.floor(Math.random() * 5);
-          document.getElementById('lat-realm').textContent = 24 + Math.floor(Math.random() * 9);
-          document.getElementById('lat-dino').textContent = 38 + Math.floor(Math.random() * 11);
-          document.getElementById('lat-sam').textContent = 16 + Math.floor(Math.random() * 6);
-        }
-
-        controls.update();
-        renderer.render(scene, camera);
+        showToast(`已导出 ${features.length} 个真实地理目标 (WGS84 GeoJSON)`);
       }
 
-      animate(performance.now());
+      bindUI() {
+        document.getElementById('btn-toggle-left').onclick = () => document.getElementById('panel-left').classList.toggle('collapsed');
+        document.getElementById('btn-toggle-right').onclick = () => document.getElementById('panel-right').classList.toggle('collapsed');
+
+        document.getElementById('select-preset').onchange = (e) => {
+          const p = PRESETS[e.target.value];
+          document.getElementById('input-lat').value = p.lat;
+          document.getElementById('input-lon').value = p.lon;
+          this.loadLocation(p.lat, p.lon, p.name);
+        };
+
+        document.getElementById('btn-load-area').onclick = () => {
+          const lat = parseFloat(document.getElementById('input-lat').value);
+          const lon = parseFloat(document.getElementById('input-lon').value);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) {
+            showToast('请输入有效的经纬度 (纬度 -85~85, 经度 -180~180)');
+            return;
+          }
+          this.loadLocation(lat, lon, '自定义坐标');
+        };
+
+        document.getElementById('btn-play').onclick = (e) => {
+          this.isPlaying = !this.isPlaying;
+          e.target.textContent = this.isPlaying ? '⏸ 暂停' : '▶ 继续';
+        };
+
+        document.getElementById('btn-reset').onclick = () => {
+          this.progress = 0;
+          this.orthoSlam.reset();
+          this.openRealm.reset();
+          if (this.earthLoader) this.perception.reset(this.earthLoader.osmObjects);
+          this.updateGeoObjectTable();
+          showToast('仿真任务已重置');
+        };
+
+        document.getElementById('select-pattern').onchange = (e) => {
+          if (!this.geo) return;
+          this.progress = 0;
+          this.orthoSlam.configureForSpan(this.geo.spanMeters, e.target.value);
+          this.openRealm.reset();
+          this.perception.reset(this.earthLoader.osmObjects);
+          this.updateGeoObjectTable();
+        };
+
+        document.getElementById('select-speed').onchange = (e) => { this.speed = parseFloat(e.target.value); };
+
+        document.getElementById('slider-alt').oninput = (e) => {
+          this.orthoSlam.altAGL = parseFloat(e.target.value);
+          document.getElementById('val-alt-agl').textContent = `${this.orthoSlam.altAGL} m`;
+        };
+
+        document.getElementById('select-pc-color').onchange = (e) => { this.openRealm.setColorMode(e.target.value); };
+
+        document.getElementById('btn-apply-prompt').onclick = () => {
+          const list = document.getElementById('input-prompt').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+          const valid = new Set(list.filter(c => SEMANTIC_STYLE[c]));
+          if (valid.size === 0) { showToast('支持类别: building, vehicle, parking, sports field, vegetation, water'); return; }
+          this.perception.activeCategories = valid;
+          if (this.earthLoader) this.perception.refreshVisibility(this.earthLoader.osmObjects);
+          this.updateGeoObjectTable();
+          showToast(`GroundingDINO 提示词已更新 (${valid.size} 类)`);
+        };
+
+        document.getElementById('slider-conf').oninput = (e) => {
+          this.perception.confThreshold = parseFloat(e.target.value) / 100;
+          document.getElementById('val-conf-thresh').textContent = this.perception.confThreshold.toFixed(2);
+          if (this.earthLoader) this.perception.refreshVisibility(this.earthLoader.osmObjects);
+          this.updateGeoObjectTable();
+        };
+
+        // Layer Visibility Toggles
+        document.getElementById('chk-terrain').onchange = (e) => { if (this.terrainMesh) this.terrainMesh.visible = e.target.checked; };
+        document.getElementById('chk-osm').onchange     = (e) => { if (this.osmGroup) this.osmGroup.visible = e.target.checked; };
+        document.getElementById('chk-slam').onchange    = (e) => {
+          this.orthoSlam.slamLine.visible = e.target.checked;
+          this.orthoSlam.rayLines.visible = e.target.checked;
+        };
+        document.getElementById('chk-drift').onchange   = (e) => { this.orthoSlam.driftLine.visible = e.target.checked; };
+        document.getElementById('chk-pc').onchange      = (e) => { if (this.openRealm.pcMesh) this.openRealm.pcMesh.visible = e.target.checked; };
+        document.getElementById('chk-dsm').onchange     = (e) => { if (this.openRealm.dsmMesh) this.openRealm.dsmMesh.visible = e.target.checked; };
+        document.getElementById('chk-bbox').onchange    = (e) => {
+          this.perception.showBBoxes = e.target.checked;
+          if (this.earthLoader) this.perception.refreshVisibility(this.earthLoader.osmObjects);
+        };
+
+        // Camera Presets
+        document.querySelectorAll('.cam-btn').forEach(btn => {
+          btn.onclick = () => {
+            const m = btn.dataset.cam;
+            this.focusTarget = null;
+            if (m === 'reset' && this.geo) {
+              this.cameraMode = 'free';
+              const d = this.geo.spanMeters * 0.65;
+              this.camera.position.set(d, d * 0.72, d);
+              this.controls.target.set(0, 10, 0);
+            } else if (m === 'top' && this.geo) {
+              this.cameraMode = 'free';
+              this.camera.position.set(0, this.geo.spanMeters * 1.15, 0.1);
+              this.controls.target.set(0, 0, 0);
+            } else {
+              this.cameraMode = m;
+            }
+          };
+        });
+
+        document.getElementById('btn-export-geojson').onclick = () => this.exportGeoJSON();
+
+        window.addEventListener('resize', () => {
+          this.camera.aspect = window.innerWidth / window.innerHeight;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+      }
+
+      animate(now) {
+        requestAnimationFrame(t => this.animate(t));
+        const dt = Math.min((now - this.lastTime) / 1000, 0.1);
+        this.lastTime = now;
+        const timeSec = now / 1000;
+
+        if (this.geo && this.earthLoader && this.orthoSlam.curve) {
+          if (this.isPlaying) {
+            this.progress += dt * 0.015 * this.speed;
+            if (this.progress >= 1.0) this.progress = 0;
+          }
+
+          // 1. Update OrthoSLAM Pose
+          const { pos, yaw, pitch, roll, groundY } = this.orthoSlam.update(this.progress, timeSec, this.earthLoader);
+
+          // 2. Update OpenREALM Incremental Reconstruction
+          this.openRealm.revealInFrustum(pos.x, pos.z, this.orthoSlam.altAGL);
+
+          // 3. Update GroundingDINO + FastSAM Keyframe Fusion
+          const kf = this.perception.processKeyframe(pos, this.orthoSlam.altAGL, timeSec, this.earthLoader.osmObjects);
+
+          // 4. Render REAL 3D Downward UAV Camera + Projected HUD
+          this.renderDownwardCameraHUD(pos, yaw, pitch, roll, groundY);
+
+          // 5. Camera Follow / Focus
+          if (this.cameraMode === 'follow') {
+            const targetPos = new THREE.Vector3(pos.x - Math.sin(yaw) * 65, pos.y + 42, pos.z - Math.cos(yaw) * 65);
+            this.camera.position.lerp(targetPos, 0.06);
+            this.controls.target.lerp(new THREE.Vector3(pos.x, groundY + 8, pos.z), 0.08);
+          } else if (this.focusTarget) {
+            this.controls.target.lerp(this.focusTarget, 0.08);
+            if (this.controls.target.distanceTo(this.focusTarget) < 0.8) this.focusTarget = null;
+          }
+
+          // 6. Telemetry HUD Updates
+          const wgs = this.geo.localToWGS84(pos.x, pos.y, pos.z);
+          document.getElementById('tel-lat').textContent = `${Math.abs(wgs.lat).toFixed(5)}° ${wgs.lat >= 0 ? 'N' : 'S'}`;
+          document.getElementById('tel-lon').textContent = `${Math.abs(wgs.lon).toFixed(5)}° ${wgs.lon >= 0 ? 'E' : 'W'}`;
+          document.getElementById('tel-alt').textContent = `${wgs.alt.toFixed(1)} m`;
+          document.getElementById('tel-att').textContent = `${Math.round(yaw * 180 / Math.PI)}° / ${(pitch * 180 / Math.PI).toFixed(1)}° / ${(roll * 180 / Math.PI).toFixed(1)}°`;
+          document.getElementById('tel-cov').textContent = `${this.openRealm.getCoveragePercent().toFixed(1)}%`;
+          document.getElementById('tel-pts').textContent = this.openRealm.revealedCount.toLocaleString();
+          document.getElementById('tel-rmse').textContent = `${(0.11 + Math.sin(timeSec) * 0.02).toFixed(2)} m`;
+          document.getElementById('tel-gnss-drift').textContent = `GNSS 漂移: ${(1.8 + this.progress * 3.8).toFixed(1)}m`;
+          document.getElementById('tel-matches').textContent = `${120 + Math.floor(Math.sin(timeSec * 3) * 24)} pts`;
+
+          if (kf || now - this.lastTableTime > 900) {
+            this.lastTableTime = now;
+            this.updateGeoObjectTable();
+          }
+        }
+
+        // Render Main Fullscreen 3D Orbit View (Layer 0 + Layer 1)
+        this.controls.update();
+        this.renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+        this.renderer.render(this.scene, this.camera);
+      }
     }
 
-    // Start simulation cleanly on window load
-    window.addEventListener('load', initApp);
+    window.addEventListener('load', () => new AppController());
   </script>
 </body>
 </html>
