@@ -1,0 +1,1873 @@
+可以。我先给你一版**可直接运行的单页官网**：包含首页、服务、3 个案例展示位、合作流程和联系表单，不用框架，也没有外部依赖。
+
+因为我还不知道你的真实项目，案例部分明确标成了“场景示意”，避免把示例包装成真实客户成果。把下面内容保存为 `index.html`，用浏览器打开就能预览。
+
+```html
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111d">
+  <meta
+    name="description"
+    content="为移动测绘、机器人与工程数字化团队提供多源定位、点云地理配准和精度验证服务。"
+  >
+  <title>GeoFrame｜多源定位与空间数据服务</title>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111d;
+      --bg-soft: #0a1725;
+      --panel: #0e1d2c;
+      --panel-light: #122538;
+      --text: #f0f5f7;
+      --muted: #a2b2c2;
+      --subtle: #74889a;
+      --accent: #7ce3bd;
+      --blue: #7bbcff;
+      --line: rgba(177, 203, 222, .14);
+      --max-width: 1160px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 90px;
+    }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 80% 0%, rgba(44, 101, 116, .12), transparent 34rem),
+        var(--bg);
+      color: var(--text);
+      font-family:
+        Inter, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC",
+        system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    ::selection {
+      color: #07111d;
+      background: var(--accent);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+    }
+
+    .container {
+      width: min(var(--max-width), calc(100% - 48px));
+      margin-inline: auto;
+    }
+
+    .skip-link {
+      position: fixed;
+      z-index: 1000;
+      top: 12px;
+      left: 12px;
+      padding: 10px 14px;
+      transform: translateY(-150%);
+      border-radius: 8px;
+      background: var(--accent);
+      color: #07111d;
+      font-weight: 700;
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    /* 导航 */
+    .site-header {
+      position: sticky;
+      z-index: 100;
+      top: 0;
+      border-bottom: 1px solid var(--line);
+      background: rgba(7, 17, 29, .88);
+      backdrop-filter: blur(16px);
+    }
+
+    .nav-inner {
+      position: relative;
+      display: flex;
+      min-height: 76px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+    }
+
+    .brand {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 39px;
+      height: 39px;
+      place-items: center;
+      border: 1px solid rgba(124, 227, 189, .38);
+      border-radius: 12px;
+      background: rgba(124, 227, 189, .08);
+    }
+
+    .brand-mark svg {
+      width: 23px;
+      height: 23px;
+    }
+
+    .brand-copy {
+      display: grid;
+      line-height: 1.15;
+    }
+
+    .brand-main {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: .09em;
+    }
+
+    .brand-main span {
+      color: var(--accent);
+    }
+
+    .brand-sub {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: .06em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 30px;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      font-size: 13px;
+      transition: color .2s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-cta {
+      display: inline-flex;
+      min-height: 41px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 16px;
+      border: 1px solid rgba(124, 227, 189, .35);
+      border-radius: 8px;
+      background: rgba(124, 227, 189, .09);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      transition: background .2s ease, transform .2s ease;
+    }
+
+    .nav-cta:hover {
+      transform: translateY(-1px);
+      background: rgba(124, 227, 189, .15);
+    }
+
+    .menu-toggle {
+      display: none;
+      width: 42px;
+      height: 42px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 5px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--panel);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .menu-toggle span {
+      width: 17px;
+      height: 1px;
+      background: currentColor;
+    }
+
+    /* 通用标题 */
+    .section {
+      padding: 104px 0;
+    }
+
+    .section-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+
+    .section-kicker::before {
+      width: 20px;
+      height: 1px;
+      background: currentColor;
+      content: "";
+    }
+
+    .section-title {
+      margin: 14px 0 0;
+      font-size: clamp(30px, 4vw, 45px);
+      font-weight: 650;
+      letter-spacing: -.045em;
+      line-height: 1.22;
+    }
+
+    .section-intro {
+      max-width: 480px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.9;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 36px;
+      margin-bottom: 42px;
+    }
+
+    /* 首页 */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 88px 0 48px;
+    }
+
+    .hero::before {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124, 227, 189, .025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124, 227, 189, .025) 1px, transparent 1px);
+      background-size: 56px 56px;
+      content: "";
+      mask-image: linear-gradient(to bottom, black, transparent 82%);
+      pointer-events: none;
+    }
+
+    .hero-layout {
+      position: relative;
+      display: grid;
+      min-height: 500px;
+      align-items: center;
+      grid-template-columns: 1.03fr .97fr;
+      gap: 56px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 11px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: rgba(255, 255, 255, .025);
+      color: #c5d2dc;
+      font-size: 12px;
+    }
+
+    .eyebrow-dot,
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(124, 227, 189, .65);
+    }
+
+    .hero h1 {
+      max-width: 660px;
+      margin: 25px 0 19px;
+      font-size: clamp(40px, 5.2vw, 66px);
+      font-weight: 680;
+      letter-spacing: -.065em;
+      line-height: 1.12;
+    }
+
+    .hero h1 span {
+      color: var(--accent);
+    }
+
+    .hero-copy > p {
+      max-width: 570px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.9;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 29px;
+    }
+
+    .button {
+      display: inline-flex;
+      min-height: 48px;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 0 18px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 750;
+      transition: transform .2s ease, background .2s ease, border-color .2s ease;
+    }
+
+    .button:hover {
+      transform: translateY(-2px);
+    }
+
+    .button-primary {
+      background: var(--accent);
+      color: #06131b;
+    }
+
+    .button-primary:hover {
+      background: #a0f0d2;
+    }
+
+    .button-secondary {
+      border-color: var(--line);
+      background: rgba(255, 255, 255, .025);
+      color: var(--text);
+    }
+
+    .button-secondary:hover {
+      border-color: rgba(124, 227, 189, .4);
+      background: rgba(124, 227, 189, .06);
+    }
+
+    .hero-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 26px;
+    }
+
+    .hero-tags span {
+      padding: 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: #b4c2ce;
+      font-size: 11px;
+    }
+
+    /* 首页示意图 */
+    .hero-art {
+      position: relative;
+    }
+
+    .art-shell {
+      overflow: hidden;
+      border: 1px solid rgba(177, 203, 222, .17);
+      border-radius: 15px;
+      background: linear-gradient(145deg, rgba(16, 35, 53, .95), rgba(8, 20, 32, .96));
+      box-shadow: 0 25px 80px rgba(0, 0, 0, .24);
+    }
+
+    .art-topline {
+      display: flex;
+      min-height: 51px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 17px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .art-topline strong {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: #dce7ec;
+      font-size: 10px;
+      letter-spacing: .12em;
+    }
+
+    .art-badge {
+      padding: 4px 7px;
+      border: 1px solid rgba(124, 227, 189, .22);
+      border-radius: 5px;
+      color: var(--accent);
+      font-size: 9px;
+      letter-spacing: .08em;
+    }
+
+    .hero-map {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-height: 270px;
+    }
+
+    .art-bottom {
+      display: grid;
+      padding: 14px 17px 16px;
+      border-top: 1px solid var(--line);
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .art-bottom div {
+      display: grid;
+      gap: 4px;
+    }
+
+    .art-bottom span {
+      color: var(--subtle);
+      font-size: 9px;
+      letter-spacing: .12em;
+    }
+
+    .art-bottom strong {
+      color: #d4e0e7;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .hero-note {
+      position: absolute;
+      right: -18px;
+      bottom: 75px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: rgba(8, 21, 33, .94);
+      color: #d6e2e8;
+      font-size: 11px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .2);
+    }
+
+    .hero-footnote {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 48px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      color: var(--subtle);
+      font-size: 11px;
+    }
+
+    .hero-footnote strong {
+      color: #c3d0d9;
+      font-weight: 600;
+    }
+
+    /* 服务 */
+    .service-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 15px;
+    }
+
+    .service-card {
+      min-height: 322px;
+      padding: 25px 23px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background:
+        linear-gradient(145deg, rgba(18, 37, 56, .78), rgba(10, 24, 38, .88));
+      transition: transform .22s ease, border-color .22s ease;
+    }
+
+    .service-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(124, 227, 189, .34);
+    }
+
+    .service-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 27px;
+    }
+
+    .service-index {
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .12em;
+    }
+
+    .service-mark {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: var(--blue);
+      font-size: 15px;
+    }
+
+    .service-card h3 {
+      margin: 0 0 12px;
+      font-size: 19px;
+      font-weight: 650;
+      letter-spacing: -.025em;
+    }
+
+    .service-card > p {
+      min-height: 70px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.85;
+    }
+
+    .service-list {
+      display: grid;
+      gap: 9px;
+      margin: 22px 0 0;
+      padding: 17px 0 0;
+      border-top: 1px solid var(--line);
+      list-style: none;
+    }
+
+    .service-list li {
+      display: flex;
+      gap: 9px;
+      color: #c6d2db;
+      font-size: 11px;
+    }
+
+    .service-list li::before {
+      color: var(--accent);
+      content: "↗";
+    }
+
+    /* 案例 */
+    .cases-section {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, .012), transparent 25%),
+        var(--bg-soft);
+    }
+
+    .case-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .case-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(12, 27, 42, .82);
+      transition: transform .22s ease, border-color .22s ease;
+    }
+
+    .case-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(124, 227, 189, .32);
+    }
+
+    .case-visual {
+      position: relative;
+      height: 178px;
+      overflow: hidden;
+      background: #0a1725;
+    }
+
+    .case-visual svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .case-visual::after {
+      position: absolute;
+      inset: 55% 0 0;
+      background: linear-gradient(transparent, rgba(7, 17, 29, .72));
+      content: "";
+      pointer-events: none;
+    }
+
+    .case-visual-label {
+      position: absolute;
+      z-index: 1;
+      bottom: 12px;
+      left: 15px;
+      color: #c3d0da;
+      font-size: 9px;
+      letter-spacing: .15em;
+    }
+
+    .case-content {
+      padding: 19px 19px 20px;
+    }
+
+    .case-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .case-number {
+      color: var(--subtle);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .1em;
+    }
+
+    .demo-badge {
+      padding: 4px 7px;
+      border: 1px solid rgba(124, 227, 189, .24);
+      border-radius: 5px;
+      color: var(--accent);
+      font-size: 9px;
+    }
+
+    .case-content h3 {
+      margin: 0 0 10px;
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -.025em;
+      line-height: 1.5;
+    }
+
+    .case-content > p {
+      min-height: 83px;
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    .case-detail {
+      display: grid;
+      grid-template-columns: 68px 1fr;
+      gap: 8px;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    .case-detail strong {
+      color: #d6e1e8;
+      font-weight: 600;
+    }
+
+    .case-detail span {
+      color: var(--muted);
+    }
+
+    .case-disclaimer {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      padding: 13px 15px;
+      border: 1px solid rgba(123, 188, 255, .18);
+      border-radius: 8px;
+      background: rgba(123, 188, 255, .045);
+      color: #9eafbd;
+      font-size: 11px;
+      line-height: 1.75;
+    }
+
+    .case-disclaimer strong {
+      flex: 0 0 auto;
+      color: var(--blue);
+    }
+
+    /* 合作流程 */
+    .process-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .process-grid::before {
+      position: absolute;
+      top: 20px;
+      right: 9%;
+      left: 9%;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(124, 227, 189, .5), var(--line));
+      content: "";
+    }
+
+    .process-step {
+      position: relative;
+    }
+
+    .step-number {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      width: 41px;
+      height: 41px;
+      place-items: center;
+      margin-bottom: 21px;
+      border: 1px solid rgba(124, 227, 189, .4);
+      border-radius: 50%;
+      background: var(--bg);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .process-step h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 650;
+    }
+
+    .process-step p {
+      max-width: 230px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.85;
+    }
+
+    .security-note,
+    .scope-note {
+      margin-top: 31px;
+      padding: 15px 17px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.8;
+    }
+
+    .security-note strong,
+    .scope-note strong {
+      margin-right: 7px;
+      color: #dce7ed;
+    }
+
+    .scope-note {
+      margin-top: 12px;
+      border-style: dashed;
+    }
+
+    /* 联系 */
+    .contact-section {
+      padding: 94px 0;
+      border-top: 1px solid var(--line);
+      background:
+        radial-gradient(ellipse at 15% 35%, rgba(36, 112, 108, .13), transparent 32rem),
+        #091523;
+    }
+
+    .contact-layout {
+      display: grid;
+      align-items: start;
+      grid-template-columns: .83fr 1.17fr;
+      gap: 56px;
+    }
+
+    .contact-copy h2 {
+      max-width: 470px;
+      margin: 17px 0 16px;
+      font-size: clamp(31px, 4vw, 46px);
+      font-weight: 650;
+      letter-spacing: -.05em;
+      line-height: 1.22;
+    }
+
+    .contact-copy > p {
+      max-width: 420px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.9;
+    }
+
+    .contact-points {
+      display: grid;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .contact-point {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      color: #c5d2db;
+      font-size: 12px;
+    }
+
+    .contact-point b {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .contact-email {
+      display: inline-block;
+      margin-top: 25px;
+      color: var(--accent);
+      font-size: 13px;
+      text-decoration: underline;
+      text-decoration-color: rgba(124, 227, 189, .35);
+      text-underline-offset: 5px;
+    }
+
+    .contact-form {
+      padding: 25px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(14, 29, 44, .9);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field-full {
+      grid-column: 1 / -1;
+    }
+
+    .field label,
+    .field > span {
+      color: #c6d2db;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      border: 1px solid rgba(177, 203, 222, .16);
+      border-radius: 7px;
+      background: #091725;
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+      transition: border-color .2s ease, background .2s ease;
+    }
+
+    .field input,
+    .field select {
+      min-height: 43px;
+      padding: 0 11px;
+    }
+
+    .field textarea {
+      min-height: 105px;
+      padding: 11px;
+      resize: vertical;
+    }
+
+    .field input::placeholder,
+    .field textarea::placeholder {
+      color: #667b8d;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: rgba(124, 227, 189, .65);
+      background: #0b1b2b;
+    }
+
+    .form-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .form-submit {
+      min-height: 44px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #07131b;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background .2s ease, transform .2s ease;
+    }
+
+    .form-submit:hover {
+      transform: translateY(-1px);
+      background: #a0f0d2;
+    }
+
+    .form-help {
+      max-width: 290px;
+      margin: 0;
+      color: var(--subtle);
+      font-size: 10px;
+      line-height: 1.7;
+    }
+
+    .form-status {
+      min-height: 18px;
+      margin: 12px 0 0;
+      color: var(--accent);
+      font-size: 11px;
+    }
+
+    /* 页脚 */
+    .site-footer {
+      padding: 22px 0;
+      border-top: 1px solid var(--line);
+      background: #07111d;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .footer-brand {
+      color: #c8d4dc;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .06em;
+    }
+
+    .footer-copy,
+    .footer-note {
+      color: var(--subtle);
+      font-size: 10px;
+    }
+
+    @media (max-width: 940px) {
+      .hero-layout {
+        grid-template-columns: 1fr .9fr;
+        gap: 32px;
+      }
+
+      .hero h1 {
+        font-size: clamp(39px, 5.5vw, 56px);
+      }
+
+      .service-grid,
+      .case-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .service-card:last-child,
+      .case-card:last-child {
+        grid-column: 1 / -1;
+      }
+
+      .contact-layout {
+        gap: 32px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .container {
+        width: min(var(--max-width), calc(100% - 36px));
+      }
+
+      .nav-inner {
+        min-height: 68px;
+      }
+
+      .menu-toggle {
+        display: flex;
+      }
+
+      .nav-links {
+        position: absolute;
+        top: calc(100% + 9px);
+        right: 0;
+        display: none;
+        width: min(310px, calc(100vw - 36px));
+        align-items: stretch;
+        flex-direction: column;
+        gap: 0;
+        padding: 9px;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: #0c1a29;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, .35);
+      }
+
+      .nav-links.is-open {
+        display: flex;
+      }
+
+      .nav-links a {
+        padding: 12px 11px;
+        border-radius: 6px;
+      }
+
+      .nav-links a:hover {
+        background: rgba(255, 255, 255, .04);
+      }
+
+      .nav-links .nav-cta {
+        margin-top: 5px;
+        text-align: center;
+      }
+
+      .hero {
+        padding-top: 63px;
+      }
+
+      .hero-layout {
+        min-height: unset;
+        grid-template-columns: 1fr;
+        gap: 43px;
+      }
+
+      .hero-copy > p {
+        font-size: 14px;
+      }
+
+      .hero-art {
+        max-width: 650px;
+      }
+
+      .hero-note {
+        right: -6px;
+      }
+
+      .section {
+        padding: 78px 0;
+      }
+
+      .section-head {
+        display: block;
+        margin-bottom: 31px;
+      }
+
+      .section-intro {
+        margin-top: 16px;
+      }
+
+      .process-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 29px 22px;
+      }
+
+      .process-grid::before {
+        display: none;
+      }
+
+      .contact-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .container {
+        width: calc(100% - 32px);
+      }
+
+      .hero h1 {
+        font-size: clamp(38px, 11vw, 52px);
+      }
+
+      .hero-note {
+        right: 8px;
+        bottom: 68px;
+        font-size: 10px;
+      }
+
+      .art-bottom {
+        grid-template-columns: 1fr;
+        gap: 9px;
+      }
+
+      .service-grid,
+      .case-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .service-card:last-child,
+      .case-card:last-child {
+        grid-column: auto;
+      }
+
+      .service-card {
+        min-height: auto;
+      }
+
+      .service-card > p,
+      .case-content > p {
+        min-height: unset;
+      }
+
+      .process-grid {
+        grid-template-columns: 1fr;
+        gap: 23px;
+      }
+
+      .process-step {
+        display: grid;
+        grid-template-columns: 42px 1fr;
+        column-gap: 13px;
+      }
+
+      .step-number {
+        grid-row: 1 / span 2;
+        margin: 0;
+      }
+
+      .process-step h3 {
+        margin: 0 0 4px;
+      }
+
+      .process-step p {
+        max-width: none;
+      }
+
+      .contact-form {
+        padding: 18px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .field-full {
+        grid-column: auto;
+      }
+
+      .footer-inner {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#home" aria-label="返回首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 17.5 8.2 6l4 12 3.2-8 4.6 7.5" stroke="#7ce3bd" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="8.2" cy="6" r="1.5" fill="#7bbcff"/>
+            <circle cx="12.2" cy="18" r="1.5" fill="#7ce3bd"/>
+            <circle cx="15.4" cy="10" r="1.5" fill="#7bbcff"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-main">GEO<span>FRAME</span></span>
+          <span class="brand-sub">多源定位与空间数据</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" id="primary-nav" aria-label="主导航">
+        <a href="#services">服务</a>
+        <a href="#cases">项目案例</a>
+        <a href="#process">合作流程</a>
+        <a class="nav-cta" href="#contact">讨论项目 <span aria-hidden="true">↗</span></a>
+      </nav>
+
+      <button
+        class="menu-toggle"
+        type="button"
+        aria-label="打开菜单"
+        aria-controls="primary-nav"
+        aria-expanded="false"
+      >
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 首页 -->
+    <section class="hero" id="home">
+      <div class="container">
+        <div class="hero-layout">
+          <div class="hero-copy">
+            <div class="eyebrow">
+              <span class="eyebrow-dot"></span>
+              面向项目交付的空间数据技术
+            </div>
+
+            <h1>
+              让空间数据<br>
+              <span>可定位、可验证、可交付。</span>
+            </h1>
+
+            <p>
+              面向移动测绘、机器人与工程数字化团队，
+              处理 SLAM、GNSS、IMU、LiDAR 等多源数据的地理配准、
+              质量诊断与精度验证。
+            </p>
+
+            <div class="hero-actions">
+              <a class="button button-primary" href="#contact">
+                描述你的项目 <span aria-hidden="true">↗</span>
+              </a>
+              <a class="button button-secondary" href="#services">
+                查看服务范围 <span aria-hidden="true">↓</span>
+              </a>
+            </div>
+
+            <div class="hero-tags" aria-label="技术领域">
+              <span>SLAM &amp; LiDAR</span>
+              <span>GNSS / INS</span>
+              <span>坐标基准</span>
+              <span>精度评估</span>
+            </div>
+          </div>
+
+          <div class="hero-art" aria-label="多源空间数据处理示意图">
+            <div class="art-shell">
+              <div class="art-topline">
+                <strong><span class="status-dot"></span> MULTI-SENSOR VIEW</strong>
+                <span class="art-badge">示意数据</span>
+              </div>
+
+              <svg class="hero-map" viewBox="0 0 640 390" role="img" aria-label="轨迹、控制点与检查点的地图示意">
+                <defs>
+                  <pattern id="hero-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+                    <path d="M32 0H0V32" fill="none" stroke="#284157" stroke-width=".7" opacity=".55"/>
+                  </pattern>
+                  <linearGradient id="hero-fill" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#112a3a"/>
+                    <stop offset="1" stop-color="#091522"/>
+                  </linearGradient>
+                  <filter id="hero-glow" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur stdDeviation="4" result="blur"/>
+                    <feMerge>
+                      <feMergeNode in="blur"/>
+                      <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                <rect width="640" height="390" fill="url(#hero-fill)"/>
+                <rect width="640" height="390" fill="url(#hero-grid)" opacity=".8"/>
+
+                <g fill="none" stroke="#35516a" stroke-width="1" opacity=".58">
+                  <path d="M-30 69C70 31 97 115 192 83S330 25 403 74s134 45 270-11"/>
+                  <path d="M-28 91C70 54 106 139 198 106s137-57 205-11 135 51 275-5"/>
+                  <path d="M-35 259c103-69 158 25 252-18s110-110 194-75 127 19 263-52"/>
+                  <path d="M-30 281c102-66 158 26 253-15s111-107 194-72 130 19 265-49"/>
+                  <path d="M61-10c20 75 29 101 85 143s71 64 49 135-17 91 21 144"/>
+                  <path d="M426-11c-18 70-6 116 53 155s54 80 32 128-8 85 37 136"/>
+                </g>
+
+                <g fill="none" stroke="#55758b" stroke-width="1.4" opacity=".55">
+                  <path d="M28 315C123 264 148 224 203 200S313 167 355 120s118-48 183-86"/>
+                  <path d="M58 351c80-55 116-67 157-89s98-32 142-79 115-48 216-101"/>
+                  <path d="M89 18c58 45 78 76 122 95s82 19 121 64 61 79 127 87 88 21 137 73"/>
+                </g>
+
+                <path d="M68 292C118 264 137 231 184 220s75 4 114-43 48-72 96-65 65 45 105 20 45-49 81-67"
+                  fill="none" stroke="#7bbcff" stroke-width="2" stroke-dasharray="5 7" opacity=".85"/>
+
+                <path d="M74 306C120 281 142 246 188 237s72 7 111-39 51-67 92-60 62 45 101 18 44-45 83-62"
+                  fill="none" stroke="#7ce3bd" stroke-width="3" filter="url(#hero-glow)"/>
+
+                <g fill="#7ce3bd" stroke="#09202a" stroke-width="3">
+                  <circle cx="74" cy="306" r="6"/>
+                  <circle cx="188" cy="237" r="5"/>
+                  <circle cx="299" cy="198" r="5"/>
+                  <circle cx="391" cy="138" r="5"/>
+                  <circle cx="492" cy="156" r="5"/>
+                  <circle cx="575" cy="94" r="6"/>
+                </g>
+
+                <g>
+                  <circle cx="163" cy="157" r="6" fill="#7bbcff"/>
+                  <circle cx="163" cy="157" r="12" fill="none" stroke="#7bbcff" opacity=".42"/>
+                  <circle cx="423" cy="260" r="6" fill="#f5c66b"/>
+                  <circle cx="423" cy="260" r="12" fill="none" stroke="#f5c66b" opacity=".42"/>
+                </g>
+
+                <g fill="#a8b9c7" font-family="sans-serif" font-size="10" letter-spacing="1.4">
+                  <text x="28" y="28">LOCAL TRAJECTORY</text>
+                  <text x="178" y="153">GNSS / CONTROL</text>
+                  <text x="439" y="264">CHECKPOINT</text>
+                  <text x="520" y="351">SCHEMATIC VIEW</text>
+                </g>
+              </svg>
+
+              <div class="art-bottom">
+                <div>
+                  <span>COORDINATE FRAME</span>
+                  <strong>按项目基准与历元约定</strong>
+                </div>
+                <div>
+                  <span>QUALITY CHECK</span>
+                  <strong>独立检查点与误差分析</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-note">
+              <span class="status-dot"></span>
+              轨迹 · 控制点 · 点云
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-footnote">
+          <span><strong>从数据评估或小范围试点开始</strong>，先确认问题、输入条件与验收方式。</span>
+          <span>SLAM &nbsp;·&nbsp; GNSS &nbsp;·&nbsp; 大地测量 &nbsp;·&nbsp; 遥感</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 服务 -->
+    <section class="section" id="services">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Services</span>
+            <h2 class="section-title">从数据诊断到成果验收</h2>
+          </div>
+          <p class="section-intro">
+            根据数据来源、项目坐标基准和成果要求确定工作范围。
+            先把输入、交付物和验证方法说清楚，再制定技术方案。
+          </p>
+        </div>
+
+        <div class="service-grid">
+          <article class="service-card">
+            <div class="service-top">
+              <span class="service-index">SERVICE 01</span>
+              <span class="service-mark" aria-hidden="true">⌕</span>
+            </div>
+            <h3>多源数据体检与技术诊断</h3>
+            <p>
+              针对轨迹漂移、数据错位或成果质量不稳定等问题，
+              检查关键数据条件并梳理风险。
+            </p>
+            <ul class="service-list">
+              <li>时间同步、坐标定义与传感器外参核查</li>
+              <li>GNSS / IMU / SLAM 轨迹质量分析</li>
+              <li>输出诊断报告、风险清单与试点建议</li>
+            </ul>
+          </article>
+
+          <article class="service-card">
+            <div class="service-top">
+              <span class="service-index">SERVICE 02</span>
+              <span class="service-mark" aria-hidden="true">⌖</span>
+            </div>
+            <h3>点云地理配准与精度验证</h3>
+            <p>
+              将局部 SLAM、点云或轨迹成果与 GNSS、控制点
+              或指定坐标基准建立联系。
+            </p>
+            <ul class="service-list">
+              <li>坐标参考、投影、历元及高程类型确认</li>
+              <li>轨迹与点云配准、控制约束分析</li>
+              <li>输出处理成果、坐标说明与质量报告</li>
+            </ul>
+          </article>
+
+          <article class="service-card">
+            <div class="service-top">
+              <span class="service-index">SERVICE 03</span>
+              <span class="service-mark" aria-hidden="true">⌘</span>
+            </div>
+            <h3>多传感器集成与技术支持</h3>
+            <p>
+              为算法验证、传感器融合或项目试点提供技术支持，
+              协助搭建可检查、可复用的处理流程。
+            </p>
+            <ul class="service-list">
+              <li>GNSS / INS、LiDAR、相机等数据协同</li>
+              <li>标定、融合定位与处理流程验证</li>
+              <li>输出技术文档、测试结果与复现材料</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 案例 -->
+    <section class="section cases-section" id="cases">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Selected Work</span>
+            <h2 class="section-title">典型项目场景</h2>
+          </div>
+          <p class="section-intro">
+            展示每类问题的处理思路、验证依据和交付边界。
+            以下内容是案例结构示意，上线前请替换成真实项目材料。
+          </p>
+        </div>
+
+        <div class="case-grid">
+          <article class="case-card">
+            <div class="case-visual">
+              <svg viewBox="0 0 420 190" role="img" aria-label="移动测绘轨迹与点云示意">
+                <defs>
+                  <pattern id="case-grid-1" width="25" height="25" patternUnits="userSpaceOnUse">
+                    <path d="M25 0H0V25" fill="none" stroke="#274257" stroke-width=".7"/>
+                  </pattern>
+                </defs>
+                <rect width="420" height="190" fill="#0b1927"/>
+                <rect width="420" height="190" fill="url(#case-grid-1)" opacity=".8"/>
+                <g fill="none" stroke="#35536a" stroke-width="1" opacity=".7">
+                  <path d="M-10 45C58 27 92 64 153 51s85-45 135-14 77 22 142-3"/>
+                  <path d="M-8 66c72-16 102 21 163 9s85-42 135-11 78 23 141-1"/>
+                  <path d="M-12 143c67-40 104-7 158-28s86-58 136-35 76 12 147-28"/>
+                </g>
+                <path d="M35 141C89 119 98 83 152 88s70 31 113 2 55-48 110-56"
+                  fill="none" stroke="#7bbcff" stroke-width="2" stroke-dasharray="5 6"/>
+                <path d="M38 151C86 127 103 95 151 99s72 28 113 0 57-43 107-54"
+                  fill="none" stroke="#7ce3bd" stroke-width="3"/>
+                <g fill="#7ce3bd">
+                  <circle cx="38" cy="151" r="4"/>
+                  <circle cx="151" cy="99" r="4"/>
+                  <circle cx="264" cy="99" r="4"/>
+                  <circle cx="371" cy="45" r="4"/>
+                </g>
+                <g fill="#7bbcff">
+                  <circle cx="115" cy="55" r="4"/>
+                  <circle cx="302" cy="145" r="4"/>
+                </g>
+              </svg>
+              <span class="case-visual-label">TRAJECTORY / POINT CLOUD</span>
+            </div>
+            <div class="case-content">
+              <div class="case-meta">
+                <span class="case-number">SCENARIO 01</span>
+                <span class="demo-badge">场景示意</span>
+              </div>
+              <h3>移动测绘：将 SLAM 点云接入项目坐标</h3>
+              <p>
+                当局部地图需要与项目坐标系统一时，先核对时间同步、
+                坐标定义和轨迹质量，再确定控制约束与检查方式。
+              </p>
+              <div class="case-detail">
+                <strong>可能输入</strong>
+                <span>LiDAR、SLAM 轨迹、GNSS 或控制点</span>
+              </div>
+              <div class="case-detail">
+                <strong>交付方向</strong>
+                <span>地理参考点云、轨迹与坐标说明</span>
+              </div>
+              <div class="case-detail">
+                <strong>验证方式</strong>
+                <span>使用未参与拟合的检查点评估误差</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="case-card">
+            <div class="case-visual">
+              <svg viewBox="0 0 420 190" role="img" aria-label="GNSS、IMU 与 SLAM 轨迹比较示意">
+                <defs>
+                  <pattern id="case-grid-2" width="32" height="32" patternUnits="userSpaceOnUse">
+                    <path d="M32 0H0V32" fill="none" stroke="#274257" stroke-width=".7"/>
+                  </pattern>
+                </defs>
+                <rect width="420" height="190" fill="#0b1927"/>
+                <rect width="420" height="190" fill="url(#case-grid-2)" opacity=".85"/>
+                <g stroke="#516b7f" stroke-width="1" opacity=".55">
+                  <path d="M35 30V155H390"/>
+                  <path d="M35 65H390M35 100H390M35 135H390"/>
+                  <path d="M105 30V155M175 30V155M245 30V155M315 30V155"/>
+                </g>
+                <path d="M38 136C73 126 81 76 119 85s38 53 75 39 38-69 75-58 43 51 75 35 32-39 48-45"
+                  fill="none" stroke="#7bbcff" stroke-width="2" stroke-dasharray="5 5"/>
+                <path d="M38 145C78 136 88 91 119 94s44 41 75 35 42-58 75-49 43 37 75 27 32-34 48-37"
+                  fill="none" stroke="#7ce3bd" stroke-width="3"/>
+                <g fill="#7ce3bd">
+                  <circle cx="119" cy="94" r="3.5"/>
+                  <circle cx="194" cy="129" r="3.5"/>
+                  <circle cx="269" cy="80" r="3.5"/>
+                  <circle cx="344" cy="107" r="3.5"/>
+                </g>
+                <text x="290" y="26" fill="#7bbcff" font-size="9" font-family="sans-serif">GNSS / INS</text>
+                <text x="352" y="26" fill="#7ce3bd" font-size="9" font-family="sans-serif">SLAM</text>
+              </svg>
+              <span class="case-visual-label">GNSS / INS / SLAM DIAGNOSTICS</span>
+            </div>
+            <div class="case-content">
+              <div class="case-meta">
+                <span class="case-number">SCENARIO 02</span>
+                <span class="demo-badge">场景示意</span>
+              </div>
+              <h3>机器人定位：排查遮挡环境下的轨迹偏差</h3>
+              <p>
+                面向 GNSS 遮挡、短时失锁或多源轨迹不一致等情况，
+                对齐时间与参考坐标后分析各数据源的误差表现。
+              </p>
+              <div class="case-detail">
+                <strong>可能输入</strong>
+                <span>GNSS / INS、SLAM 轨迹与时间戳</span>
+              </div>
+              <div class="case-detail">
+                <strong>交付方向</strong>
+                <span>轨迹对比、问题定位与改进建议</span>
+              </div>
+              <div class="case-detail">
+                <strong>验证方式</strong>
+                <span>按可用真值、参考轨迹或重复测试评估</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="case-card">
+            <div class="case-visual">
+              <svg viewBox="0 0 420 190" role="img" aria-label="遥感影像与地面控制点示意">
+                <defs>
+                  <pattern id="case-grid-3" width="28" height="28" patternUnits="userSpaceOnUse">
+                    <path d="M28 0H0V28" fill="none" stroke="#345044" stroke-width=".7"/>
+                  </pattern>
+                  <linearGradient id="case-map-3" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#142d35"/>
+                    <stop offset="1" stop-color="#10251f"/>
+                  </linearGradient>
+                </defs>
+                <rect width="420" height="190" fill="url(#case-map-3)"/>
+                <rect width="420" height="190" fill="url(#case-grid-3)" opacity=".9"/>
+                <path d="M-10 137C55 93 79 143 136 113s83-70 140-54 75 38 154 0"
+                  fill="none" stroke="#568367" stroke-width="18" opacity=".24"/>
+                <path d="M22 18 127 34 166 92 94 156 24 127Z" fill="none" stroke="#6b9a82" stroke-width="1.2" opacity=".8"/>
+                <path d="m179 19 111 8 82 45-26 83-112 12-58-65Z" fill="none" stroke="#6b9a82" stroke-width="1.2" opacity=".8"/>
+                <g fill="#f1c76e" stroke="#2a281d" stroke-width="3">
+                  <circle cx="61" cy="61" r="5"/>
+                  <circle cx="145" cy="54" r="5"/>
+                  <circle cx="100" cy="128" r="5"/>
+                  <circle cx="222" cy="50" r="5"/>
+                  <circle cx="334" cy="83" r="5"/>
+                  <circle cx="270" cy="132" r="5"/>
+                </g>
+                <g fill="none" stroke="#7bbcff" stroke-width="1" opacity=".8">
+                  <path d="M61 49v24M49 61h24M145 42v24M133 54h24M100 116v24M88 128h24"/>
+                  <path d="M222 38v24M210 50h24M334 71v24M322 83h24M270 120v24M258 132h24"/>
+                </g>
+              </svg>
+              <span class="case-visual-label">IMAGERY / GROUND CONTROL</span>
+            </div>
+            <div class="case-content">
+              <div class="case-meta">
+                <span class="case-number">SCENARIO 03</span>
+                <span class="demo-badge">场景示意</span>
+              </div>
+              <h3>无人机影像：联合核查影像与地面控制</h3>
+              <p>
+                面向影像成果与地面坐标对接，确认坐标基准、
+                控制点与独立检查点的使用方式和精度评价条件。
+              </p>
+              <div class="case-detail">
+                <strong>可能输入</strong>
+                <span>无人机影像、控制点与检查点</span>
+              </div>
+              <div class="case-detail">
+                <strong>交付方向</strong>
+                <span>配准成果、检查记录与坐标说明</span>
+              </div>
+              <div class="case-detail">
+                <strong>验证方式</strong>
+                <span>依据独立检查点及项目约定指标评估</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="case-disclaimer">
+          <strong>案例说明</strong>
+          <span>
+            上述为典型任务示意，不代表已完成的客户项目。正式上线前，请替换为可公开且已获授权的真实项目材料；
+            精度数字应注明测试条件、参考真值和验证方法。
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 合作流程 -->
+    <section class="section" id="process">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">How We Work</span>
+            <h2 class="section-title">先定义问题，再确认交付</h2>
+          </div>
+          <p class="section-intro">
+            合作从小范围评估或试点开始。输入数据、工作边界、
+            时间安排和验收方式会在正式处理前确认。
+          </p>
+        </div>
+
+        <div class="process-grid">
+          <article class="process-step">
+            <span class="step-number">01</span>
+            <h3>项目沟通</h3>
+            <p>了解应用场景、现有数据、目标成果与精度要求。</p>
+          </article>
+          <article class="process-step">
+            <span class="step-number">02</span>
+            <h3>数据评估</h3>
+            <p>核对坐标、时间、传感器条件和数据质量，识别主要风险。</p>
+          </article>
+          <article class="process-step">
+            <span class="step-number">03</span>
+            <h3>试点与报价</h3>
+            <p>约定处理范围、交付格式、验收指标、周期与费用。</p>
+          </article>
+          <article class="process-step">
+            <span class="step-number">04</span>
+            <h3>处理与交付</h3>
+            <p>按约定提交处理成果、质量说明和必要的复现材料。</p>
+          </article>
+        </div>
+
+        <div class="security-note">
+          <strong>数据保护：</strong>
+          请先通过表单描述项目，不要上传敏感原始数据。需要交换数据时，可根据项目要求先签署保密协议，再使用双方确认的传输方式。
+        </div>
+        <div class="scope-note">
+          <strong>工作范围说明：</strong>
+          涉及需具备相应测绘资质或需依法管理的成果，按项目实际要求确认；必要时与具备相应资质的单位合作开展。
+        </div>
+      </div>
+    </section>
+
+    <!-- 联系表单 -->
+    <section class="contact-section" id="contact">
+      <div class="container contact-layout">
+        <div class="contact-copy">
+          <span class="section-kicker">Start a Project</span>
+          <h2>从一段数据开始，<br>把问题说清楚。</h2>
+          <p>
+            简单介绍你的应用场景、现有数据和期望成果。
+            我会先判断适合从诊断、试点还是完整项目开始。
+          </p>
+
+          <div class="contact-points">
+            <div class="contact-point"><b>↗</b><span>说明传感器类型与当前处理流程</span></div>
+            <div class="contact-point"><b>↗</b><span>提供坐标基准、精度或验收要求</span></div>
+            <div class="contact-point"><b>↗</b><span>注明期望周期与成果格式</span></div>
+          </div>
+
+          <a class="contact-email" href="mailto:your@email.com" data-contact-email>
+            your@email.com
+          </a>
+        </div>
+
+        <form class="contact-form" id="contact-form">
+          <div class="form-grid">
+            <label class="field">
+              <span>联系人 *</span>
+              <input name="name" autocomplete="name" required placeholder="你的称呼">
+            </label>
+
+            <label class="field">
+              <span>工作邮箱 *</span>
+              <input name="email" type="email" autocomplete="email" required placeholder="name@company.com">
+            </label>
+
+            <label class="field">
+              <span>公司 / 团队</span>
+              <input name="company" autocomplete="organization" placeholder="选填">
+            </label>
+
+            <label class="field">
+              <span>项目类型 *</span>
+              <select name="projectType" required>
+                <option value="">请选择</option>
+                <option>多源数据诊断</option>
+                <option>点云地理配准</option>
+                <option>GNSS / INS / SLAM 定位</option>
+                <option>遥感影像与精度验证</option>
+                <option>技术咨询 / 其他</option>
+              </select>
+            </label>
+
+            <label class="field field-full">
+              <span>传感器 / 数据来源</span>
+              <input name="sensors" placeholder="例如：LiDAR、GNSS/INS、相机、控制点">
+            </label>
+
+            <label class="field field-full">
+              <span>坐标系、精度或成果要求</span>
+              <input name="requirements" placeholder="例如：目标坐标基准、验收指标、LAS / PLY 等格式">
+            </label>
+
+            <label class="field field-full">
+              <span>项目简述 *</span>
+              <textarea name="description" required placeholder="你遇到什么问题？目前有什么数据？希望得到什么结果？请不要填写敏感信息。"></textarea>
+            </label>
+          </div>
+
+          <div class="form-bottom">
+            <button class="form-submit" type="submit">
+              整理邮件并发送 <span aria-hidden="true">↗</span>
+            </button>
+            <p class="form-help">
+              当前表单通过本机邮件程序发送，不会上传文件。请先在代码中设置你的联系邮箱。
+            </p>
+          </div>
+
+          <p class="form-status" id="form-status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span class="footer-brand">GEOFRAME · 多源定位与空间数据</span>
+      <span class="footer-copy">© <span id="year"></span> 保留所有权利</span>
+      <span class="footer-note">品牌名及案例内容可按实际情况替换</span>
+    </div>
+  </footer>
+
+  <script>
+    // 上线前请替换成你的真实工作邮箱。
+    const CONTACT_EMAIL = "your@email.com";
+
+    // 联系邮箱自动填入页面链接。
+    document.querySelectorAll("[data-contact-email]").forEach((link) => {
+      link.textContent = CONTACT_EMAIL;
+      link.href = `mailto:${CONTACT_EMAIL}`;
+    });
+
+    // 手机端导航菜单。
+    const menuButton = document.querySelector(".menu-toggle");
+    const nav = document.querySelector("#primary-nav");
+
+    menuButton.addEventListener("click", () => {
+      const isOpen = nav.classList.toggle("is-open");
+      menuButton.setAttribute("aria-expanded", String(isOpen));
+      menuButton.setAttribute("aria-label", isOpen ? "关闭菜单" : "打开菜单");
+    });
+
+    nav.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        nav.classList.remove("is-open");
+        menuButton.setAttribute("aria-expanded", "false");
+        menuButton.setAttribute("aria-label", "打开菜单");
+      });
+    });
+
+    // 静态网站使用 mailto：点击后由访客的邮件客户端发送。
+    const contactForm = document.querySelector("#contact-form");
+    const formStatus = document.querySelector("#form-status");
+
+    contactForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      if (!CONTACT_EMAIL || CONTACT_EMAIL === "your@email.com") {
+        formStatus.textContent = "请先在 index.html 的 CONTACT_EMAIL 中填写你的工作邮箱。";
+        return;
+      }
+
+      const data = new FormData(contactForm);
+      const projectType = data.get("projectType") || "项目合作";
+
+      const body = [
+        `联系人：${data.get("name") || ""}`,
+        `工作邮箱：${data.get("email") || ""}`,
+        `公司 / 团队：${data.get("company") || ""}`,
+        `项目类型：${projectType}`,
+        `传感器 / 数据来源：${data.get("sensors") || ""}`,
+        `坐标系、精度或成果要求：${data.get("requirements") || ""}`,
+        "",
+        "项目简述：",
+        data.get("description") || ""
+      ].join("\n");
+
+      const subject = `空间数据项目咨询｜${projectType}`;
+      const mailtoUrl =
+        `mailto:${CONTACT_EMAIL}` +
+        `?subject=${encodeURIComponent(subject)}` +
+        `&body=${encodeURIComponent(body)}`;
+
+      formStatus.textContent = "正在打开邮件程序；若没有自动打开，请直接邮件联系：" + CONTACT_EMAIL;
+      window.location.href = mailtoUrl;
+    });
+
+    document.querySelector("#year").textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
+```
+
+### 上线前要改的内容
+
+1. 把 `GeoFrame` 换成你的姓名、工作室或团队名称。
+2. 搜索 `your@email.com`，替换成你的工作邮箱。
+3. 把三个“场景示意”替换为真实、获准公开的项目案例，最好写明**问题、你的工作、交付物和验证依据**。
+4. 当前表单用 `mailto` 打开访客的邮件程序，**不经过网站服务器，也不保证访客配置了邮件客户端**。正式获客建议接入 Formspree、Netlify Forms 或自己的后端表单接口。
+5. 这个文件可以直接部署到 GitHub Pages、Netlify 或 Vercel。
+
+如果你把**姓名/品牌、联系邮箱、三个真实案例的简要信息**发给我，我可以继续把这版里的占位内容改成你的正式网站文案。

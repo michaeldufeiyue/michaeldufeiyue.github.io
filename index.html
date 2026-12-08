@@ -1,124 +1,1678 @@
-<!doctype html>
-<html lang="zh-CN">
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Researcher portfolio — GNSS, LiDAR SLAM, geodesy and 3D geospatial visualization.">
-  <meta name="theme-color" content="#071426">
-  <title>研究者主页 | Researcher Portfolio</title>
-  <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroGeoSem — OpenREALM + OrthoSLAM + FastSAM + GroundingDINO 无人机三维语义重建仿真可视化系统</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            space: '#0b1120',
+            panel: '#111827',
+            borderDark: '#1f2937',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Three.js ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b1120;
+      color: #e2e8f0;
+      user-select: none;
+    }
+
+    /* Glassmorphic Command Center Panels */
+    .glass-panel {
+      background: rgba(17, 24, 39, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(6, 182, 212, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(6, 182, 212, 0.65);
+    }
+
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(30, 41, 59, 0.9);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #06b6d4;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.8);
+    }
+
+    /* Pulse dot animation */
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+    .pulse-dot {
+      animation: pulseDot 1.8s infinite ease-in-out;
+    }
+
+    /* Sidebar transitions */
+    .sidebar-left {
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .sidebar-right {
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .sidebar-left.collapsed {
+      transform: translateX(-105%);
+    }
+    .sidebar-right.collapsed {
+      transform: translateX(105%);
+    }
+  </style>
 </head>
-<body>
-  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
-  <header class="site-header">
-    <a class="brand" href="#home" aria-label="Home"><span class="brand-mark">R<span>.</span></span><span class="brand-name">RESEARCH<span> / LAB</span></span></a>
-    <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-    <nav id="mainNav">
-      <a href="#about" data-i18n="nav.about">关于我</a>
-      <a href="#research" data-i18n="nav.research">研究方向</a>
-      <a href="#publications" data-i18n="nav.publications">论文成果</a>
-      <a href="#projects" data-i18n="nav.projects">科研项目</a>
-      <a href="#visualization" data-i18n="nav.visualization">三维可视化</a>
-      <a href="slam-viewer/index.html" data-i18n="nav.slam">SLAM 回放</a>
-      <a href="#contact" data-i18n="nav.contact">联系我</a>
-    </nav>
-    <button class="lang-switch" id="langSwitch" aria-label="Switch language">EN</button>
+<body class="font-sans antialiased text-slate-200 bg-space">
+
+  <!-- Fullscreen 3D Viewport Container -->
+  <div id="viewport-3d" class="fixed inset-0 w-full h-full z-0"></div>
+
+  <!-- Top Command Bar -->
+  <header class="fixed top-0 left-0 right-0 z-30 glass-panel border-t-0 border-x-0 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+    <!-- Left: Brand & Pipeline Badges -->
+    <div class="flex items-center gap-3 min-w-0">
+      <button id="btn-toggle-left" title="折叠/展开左侧控制栏" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-cyan-400 border border-slate-700/80 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold tracking-wide text-white leading-tight flex items-center gap-2">
+            AeroGeoSem
+            <span class="hidden sm:inline text-[10px] font-mono font-normal px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">v1.0 SIM</span>
+          </h1>
+          <p class="text-[10px] text-slate-400 hidden md:block">无人机实时地理配准三维语义重建仿真系统</p>
+        </div>
+      </div>
+
+      <!-- Pipeline Status Badges -->
+      <div class="hidden xl:flex items-center gap-1.5 ml-2 pl-3 border-l border-slate-700/80">
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
+          <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 pulse-dot"></span>OrthoSLAM
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>OpenREALM
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/10 text-amber-300 border border-amber-500/30">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 pulse-dot"></span>GroundingDINO
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-violet-500/10 text-violet-300 border border-violet-500/30">
+          <span class="w-1.5 h-1.5 rounded-full bg-violet-400 pulse-dot"></span>FastSAM
+        </span>
+      </div>
+    </div>
+
+    <!-- Center: Playback & Mission Controls -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <button id="btn-play-pause" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-medium flex items-center gap-1.5 transition">
+        <span id="icon-play-pause">⏸</span>
+        <span id="label-play-pause">暂停</span>
+      </button>
+      <button id="btn-reset" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition">
+        ↺ 重置
+      </button>
+
+      <!-- Speed Selector -->
+      <select id="select-speed" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-cyan-300 focus:outline-none focus:border-cyan-500">
+        <option value="0.5">0.5x</option>
+        <option value="1" selected>1.0x</option>
+        <option value="2">2.0x</option>
+        <option value="4">4.0x</option>
+      </select>
+
+      <!-- Flight Pattern Selector -->
+      <select id="select-pattern" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
+        <option value="lawnmower" selected>航线: 往复网格 (Lawnmower)</option>
+        <option value="orbit">航线: 周界环绕 (Perimeter Orbit)</option>
+        <option value="figure8">航线: 8字巡检 (Figure-8)</option>
+      </select>
+
+      <!-- Timeline Scrubber -->
+      <div class="hidden sm:flex items-center gap-2 bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-700/80">
+        <span class="text-[10px] font-mono text-slate-400">进度</span>
+        <input id="timeline-scrubber" type="range" min="0" max="1000" value="0" class="w-24 md:w-32" />
+        <span id="timeline-pct" class="text-[11px] font-mono text-cyan-400 w-9 text-right">0%</span>
+      </div>
+
+      <button id="btn-toggle-right" title="折叠/展开右侧遥测栏" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-cyan-400 border border-slate-700/80 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      </button>
+    </div>
   </header>
 
-  <main>
-    <section class="hero section-wrap" id="home">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="pulse"></span><span data-i18n="hero.eyebrow">科研 · 地理空间智能 · 三维感知</span></div>
-        <h1><span data-i18n="hero.greeting">探索地球，</span><br><span class="gradient-text" data-i18n="hero.title">理解空间。</span></h1>
-        <p class="hero-lead" data-i18n="hero.lead">专注于 GNSS 精密定位、LiDAR SLAM、大地测量与三维地理空间信息技术，连接定位、感知和地球科学。</p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="#projects" data-i18n="hero.cta1">查看研究项目 <span>↗</span></a>
-          <a class="button button-ghost" href="#contact" data-i18n="hero.cta2">联系我</a>
+  <!-- Left Control Panel -->
+  <aside id="panel-left" class="sidebar-left fixed top-14 left-3 bottom-3 w-72 z-20 glass-panel rounded-xl flex flex-col overflow-hidden">
+    <div class="p-3 overflow-y-auto flex-1 space-y-4">
+
+      <!-- Section 1: GroundingDINO Open-Vocabulary Prompt -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            GroundingDINO 开放词汇提示词
+          </h2>
         </div>
-        <div class="hero-tags"><span>GNSS</span><span>LiDAR SLAM</span><span>Geodesy</span><span>3D GIS</span></div>
-      </div>
-      <div class="hero-visual" aria-label="Abstract geospatial globe illustration">
-        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
-        <div class="globe"><div class="globe-grid"></div><div class="globe-shine"></div></div>
-        <div class="float-card card-coordinate"><small>POSITION</small><strong>35.6812° N</strong><span>139.7671° E</span></div>
-        <div class="float-card card-signal"><span class="signal-dot"></span><small>GEOSPATIAL SIGNAL</small><strong>REAL-TIME</strong></div>
-        <div class="visual-cross cross-one">＋</div><div class="visual-cross cross-two">＋</div>
-      </div>
-      <div class="hero-bottom"><span data-i18n="hero.scroll">向下滚动，探索研究内容</span><span class="scroll-line"></span><span>01 / 06</span></div>
-    </section>
-
-    <section class="section-wrap section-block" id="about">
-      <div class="section-heading"><div><span class="section-kicker">01 — ABOUT</span><h2 data-i18n="about.title">关于我</h2></div><p data-i18n="about.intro">以空间数据为基础，以算法和工程为工具，探索更准确、更智能的地理空间感知方法。</p></div>
-      <div class="about-grid">
-        <div class="about-panel glass-panel">
-          <div class="avatar-placeholder">R<span>.</span></div>
-          <h3 data-i18n="about.name">研究者姓名</h3>
-          <p class="muted" data-i18n="about.role">研究方向 / 职称 / 所属机构</p>
-          <div class="line"></div>
-          <p data-i18n="about.bio">这里填写个人简介。可以介绍教育背景、工作经历、研究兴趣，以及当前关注的科学问题。</p>
-          <a class="text-link" href="#contact" data-i18n="about.more">进一步了解 <span>→</span></a>
+        <div class="flex gap-1.5">
+          <input id="input-prompt" type="text"
+            value="building, vehicle, solar panel, helipad, tree, storage tank"
+            placeholder="输入英文类别，逗号分隔..."
+            class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700 text-xs font-mono text-slate-200 focus:outline-none focus:border-amber-400" />
+          <button id="btn-apply-prompt" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-medium transition">
+            应用
+          </button>
         </div>
-        <div class="about-facts">
-          <div class="fact-card"><span class="fact-number">01</span><div><h3 data-i18n="about.fact1t">研究驱动</h3><p data-i18n="about.fact1d">从实际测绘与地球科学问题出发，发展可靠的理论与算法。</p></div></div>
-          <div class="fact-card"><span class="fact-number">02</span><div><h3 data-i18n="about.fact2t">算法与工程</h3><p data-i18n="about.fact2d">结合优化估计、机器学习、传感器融合与软件工程。</p></div></div>
-          <div class="fact-card"><span class="fact-number">03</span><div><h3 data-i18n="about.fact3t">开放协作</h3><p data-i18n="about.fact3d">分享代码、数据、研究成果，推动可复现的科研实践。</p></div></div>
+        <!-- Quick Category Chips -->
+        <div id="category-chips" class="flex flex-wrap gap-1.5 mt-2"></div>
+      </div>
+
+      <!-- Section 2: Layer Visibility Toggles -->
+      <div class="pt-3 border-t border-slate-800">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-cyan-400 mb-2 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+          三维图层与算法可视化
+        </h2>
+        <div class="space-y-1.5 text-xs">
+          <label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer">
+            <span class="text-slate-300">先验正射底图 (Prior Orthophoto)</span>
+            <input type="checkbox" id="toggle-ortho" checked class="accent-cyan-500 w-3.5 h-3.5" />
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer">
+            <span class="text-slate-300">OrthoSLAM 轨迹与匹配射线</span>
+            <input type="checkbox" id="toggle-orthoslam" checked class="accent-cyan-500 w-3.5 h-3.5" />
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer">
+            <span class="text-slate-300">原始 GNSS 漂移对比 (Drift)</span>
+            <input type="checkbox" id="toggle-drift" checked class="accent-amber-500 w-3.5 h-3.5" />
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer">
+            <span class="text-slate-300">OpenREALM 增量稠密点云</span>
+            <input type="checkbox" id="toggle-pointcloud" checked class="accent-emerald-500 w-3.5 h-3.5" />
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer">
+            <span class="text-slate-300">OpenREALM 增量 DSM 表面网格</span>
+            <input type="checkbox" id="toggle-dsm" checked class="accent-emerald-500 w-3.5 h-3.5" />
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer">
+            <span class="text-slate-300">FastSAM 3D 语义着色</span>
+            <input type="checkbox" id="toggle-semantic-color" checked class="accent-violet-500 w-3.5 h-3.5" />
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer">
+            <span class="text-slate-300">GroundingDINO 3D 检测框</span>
+            <input type="checkbox" id="toggle-bboxes" checked class="accent-amber-500 w-3.5 h-3.5" />
+          </label>
         </div>
       </div>
-    </section>
 
-    <section class="section-wrap section-block" id="research">
-      <div class="section-heading"><div><span class="section-kicker">02 — RESEARCH</span><h2 data-i18n="research.title">研究方向</h2></div><p data-i18n="research.intro">围绕高精度定位、环境感知、地球重力场建模和空间数据智能分析开展研究。</p></div>
-      <div class="research-grid">
-        <article class="research-card"><div class="card-icon">⌖</div><span class="card-index">RESEARCH / 01</span><h3>GNSS & INS</h3><p data-i18n="research.gnss">GNSS 精密定位、组合导航、单天线定向、误差建模与多源传感器融合。</p><div class="mini-tags"><span>RTK</span><span>PPP</span><span>INS</span></div></article>
-        <article class="research-card"><div class="card-icon">◉</div><span class="card-index">RESEARCH / 02</span><h3>LiDAR SLAM</h3><p data-i18n="research.slam">激光雷达里程计与建图、因子图优化、回环检测及全局地理参考点云。</p><div class="mini-tags"><span>LIO</span><span>Factor Graph</span><span>Mapping</span></div></article>
-        <article class="research-card"><div class="card-icon">⌁</div><span class="card-index">RESEARCH / 03</span><h3>Geodesy & Geoid</h3><p data-i18n="research.geodesy">重力场建模、大地水准面精化、协方差函数学习与最小二乘配置。</p><div class="mini-tags"><span>LSC</span><span>Covariance</span><span>Geoid</span></div></article>
-        <article class="research-card"><div class="card-icon">▦</div><span class="card-index">RESEARCH / 04</span><h3>3D Geospatial</h3><p data-i18n="research.3d">点云处理、DEM 生成、三维地理信息可视化与数字孪生场景构建。</p><div class="mini-tags"><span>DEM</span><span>Cesium</span><span>Potree</span></div></article>
+      <!-- Section 3: Camera Presets -->
+      <div class="pt-3 border-t border-slate-800">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-2 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          视角控制 (Camera Presets)
+        </h2>
+        <div class="grid grid-cols-2 gap-1.5 text-xs">
+          <button data-cam="free" class="cam-preset-btn px-2 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-medium transition">自由轨道 Orbit</button>
+          <button data-cam="follow" class="cam-preset-btn px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">跟随无人机 UAV</button>
+          <button data-cam="top" class="cam-preset-btn px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">正射俯视 Ortho</button>
+          <button data-cam="reset" class="cam-preset-btn px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">重置视角 Reset</button>
+        </div>
       </div>
-    </section>
 
-    <section class="section-wrap section-block" id="publications">
-      <div class="section-heading"><div><span class="section-kicker">03 — PUBLICATIONS</span><h2 data-i18n="pub.title">论文与学术成果</h2></div><p data-i18n="pub.intro">在这里维护期刊论文、会议论文、预印本、专利和学术报告。</p></div>
-      <div class="publication-list">
-        <article class="publication"><span class="pub-year">2026</span><div><span class="pub-type" data-i18n="pub.type1">期刊论文 · 示例</span><h3 data-i18n="pub.p1">论文标题：面向复杂环境的多传感器融合定位方法</h3><p>Author A, Author B. <em>Journal Name</em>, 2026.</p><div class="pub-links"><a href="#" aria-label="Paper DOI">DOI ↗</a><a href="#" aria-label="PDF">PDF ↗</a></div></div></article>
-        <article class="publication"><span class="pub-year">2025</span><div><span class="pub-type" data-i18n="pub.type2">会议论文 · 示例</span><h3 data-i18n="pub.p2">论文标题：基于学习型协方差模型的大地水准面精化</h3><p>Author A, Author C. <em>Conference Name</em>, 2025.</p><div class="pub-links"><a href="#" aria-label="Paper DOI">DOI ↗</a><a href="#" aria-label="PDF">PDF ↗</a></div></div></article>
-        <article class="publication"><span class="pub-year">2024</span><div><span class="pub-type" data-i18n="pub.type3">开源成果 · 示例</span><h3 data-i18n="pub.p3">项目标题：地理参考激光点云处理工具链</h3><p>Open-source software / GitHub repository.</p><div class="pub-links"><a href="https://github.com/" target="_blank" rel="noopener">GitHub ↗</a></div></div></article>
+      <!-- Section 4: Data I/O -->
+      <div class="pt-3 border-t border-slate-800">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-violet-400 mb-2 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-violet-400"></span>
+          数据导入与地理导出 (Data I/O)
+        </h2>
+        <div class="space-y-1.5">
+          <input type="file" id="file-import-json" accept=".json" class="hidden" />
+          <button id="btn-import-json" class="w-full px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600/80 text-xs font-medium flex items-center justify-center gap-1.5 transition">
+            <span>📂</span> 导入真实 Pipeline JSON
+          </button>
+          <button id="btn-export-geojson" class="w-full px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-medium flex items-center justify-center gap-1.5 transition">
+            <span>🌍</span> 导出 WGS84 GeoJSON
+          </button>
+        </div>
       </div>
-      <p class="notice" data-i18n="pub.notice">提示：以上论文条目均为占位示例，请替换为真实成果和有效链接。</p>
-    </section>
 
-    <section class="section-wrap section-block" id="projects">
-      <div class="section-heading"><div><span class="section-kicker">04 — PROJECTS</span><h2 data-i18n="projects.title">科研项目</h2></div><p data-i18n="projects.intro">展示研究问题、技术路线、关键成果和代码资源。</p></div>
-      <div class="project-grid">
-        <article class="project-card project-featured"><div class="project-art art-lidar"><span class="art-label">POINT CLOUD / SLAM</span><div class="point-cloud"></div></div><div class="project-content"><span class="project-meta">01 / POSITIONING</span><h3 data-i18n="projects.p1">GNSS/INS 与 LiDAR SLAM 融合</h3><p data-i18n="projects.d1">融合卫星定位、惯性测量与激光雷达约束，构建具有地理坐标的高精度点云地图。</p><a class="text-link" href="3d/index.html" data-i18n="projects.link">查看三维演示 →</a></div></article>
-        <article class="project-card"><div class="project-art art-geoid"><span class="art-label">GEOID / GRAVITY</span><div class="contour-lines"></div></div><div class="project-content"><span class="project-meta">02 / GEODESY</span><h3 data-i18n="projects.p2">学习型协方差函数与大地水准面精化</h3><p data-i18n="projects.d2">研究深度核学习与最小二乘配置相结合的重力场建模方法。</p><a class="text-link" href="#contact" data-i18n="projects.contact">了解项目 →</a></div></article>
-        <article class="project-card"><div class="project-art art-dem"><span class="art-label">DEM / TERRAIN</span><div class="terrain-shape"></div></div><div class="project-content"><span class="project-meta">03 / 3D MAPPING</span><h3 data-i18n="projects.p3">点云到 DEM 的地形建模</h3><p data-i18n="projects.d3">从点云分类、地面点提取到栅格化与高程基准转换的处理流程。</p><a class="text-link" href="3d/index.html" data-i18n="projects.link">查看三维演示 →</a></div></article>
+    </div>
+  </aside>
+
+  <!-- Right Telemetry & Perception Panel -->
+  <aside id="panel-right" class="sidebar-right fixed top-14 right-3 bottom-3 w-80 sm:w-88 z-20 glass-panel rounded-xl flex flex-col overflow-hidden">
+    <div class="p-3 overflow-y-auto flex-1 space-y-3">
+
+      <!-- Live 2D Nadir Camera Feed -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-red-500 pulse-dot"></span>
+            机载下视相机 (FastSAM + DINO)
+          </h2>
+          <span class="text-[10px] font-mono text-slate-400">NADIR 90° · 640×480</span>
+        </div>
+        <div class="relative rounded-lg overflow-hidden border border-cyan-500/30 bg-slate-950 aspect-[4/3]">
+          <canvas id="nadir-canvas" width="320" height="240" class="w-full h-full block"></canvas>
+          <!-- HUD Crosshair Overlay -->
+          <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div class="w-6 h-6 border border-cyan-400/50 rounded-full flex items-center justify-center">
+              <div class="w-1 h-1 bg-cyan-400 rounded-full"></div>
+            </div>
+          </div>
+          <div class="pointer-events-none absolute bottom-1 left-1.5 right-1.5 flex justify-between text-[9px] font-mono text-cyan-300/90 bg-slate-950/60 px-1.5 py-0.5 rounded">
+            <span id="hud-kf">KF #000</span>
+            <span id="hud-det-count">DET: 0</span>
+          </div>
+        </div>
       </div>
-    </section>
 
-    <section class="section-wrap section-block visualization-section" id="visualization">
-      <div class="section-heading"><div><span class="section-kicker">05 — 3D VISUALIZATION</span><h2 data-i18n="viz.title">三维地理信息可视化</h2></div><p data-i18n="viz.intro">将地球、地形、轨迹与激光点云放在同一个数字空间中探索。</p></div>
-      <div class="viz-preview glass-panel">
-        <div class="viz-preview-art"><div class="viz-orb"></div><div class="viz-ring"></div><div class="viz-coord">35° 40′ 52″ N<br>139° 42′ 50″ E</div></div>
-        <div class="viz-preview-copy"><span class="section-kicker">CESIUM + POTREE</span><h3 data-i18n="viz.cardtitle">从全球尺度到点云细节</h3><p data-i18n="viz.carddesc">进入交互式三维页面，查看 Cesium 地球演示，并在配置点云数据后使用 Potree 浏览真实激光扫描成果。</p><a class="button button-primary" href="3d/index.html"><span data-i18n="viz.open">打开三维实验室</span> ↗</a>
-          <a class="button button-ghost" href="slam-viewer/index.html"><span data-i18n="viz.slam">打开 SLAM 运动回放</span> ↗</a><small data-i18n="viz.note">示例地球无需账号；自有地形服务或点云数据需按说明配置。</small></div>
+      <!-- Real-time Telemetry Grid -->
+      <div class="pt-2 border-t border-slate-800">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">实时遥测与重建状态 (Telemetry)</h2>
+        <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
+          <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-800">
+            <div class="text-[9px] text-slate-400">WGS84 纬度 / 经度</div>
+            <div id="tel-latlon" class="text-cyan-300 font-semibold truncate">35.65803° N</div>
+            <div id="tel-lon" class="text-cyan-300/80 text-[10px] truncate">139.70164° E</div>
+          </div>
+          <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-800">
+            <div class="text-[9px] text-slate-400">海拔 / 姿态 (Y/P/R)</div>
+            <div id="tel-alt" class="text-emerald-300 font-semibold">87.0 m MSL</div>
+            <div id="tel-att" class="text-slate-300 text-[10px]">0° / 0° / 0°</div>
+          </div>
+          <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-800">
+            <div class="text-[9px] text-slate-400">OrthoSLAM ATE RMSE</div>
+            <div id="tel-ate" class="text-amber-300 font-semibold">0.14 m <span class="text-[9px] text-slate-500">(GNSS: 2.8m)</span></div>
+          </div>
+          <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-800">
+            <div class="text-[9px] text-slate-400">OpenREALM 重建覆盖</div>
+            <div id="tel-cov" class="text-emerald-400 font-semibold">0.0% · 0 pts</div>
+          </div>
+        </div>
+        <!-- Module Latencies -->
+        <div class="mt-1.5 grid grid-cols-4 gap-1 font-mono text-[9px] text-center">
+          <div class="bg-slate-900/70 py-1 rounded border border-slate-800 text-cyan-300">SLAM <span id="lat-slam">14</span>ms</div>
+          <div class="bg-slate-900/70 py-1 rounded border border-slate-800 text-emerald-300">REALM <span id="lat-realm">28</span>ms</div>
+          <div class="bg-slate-900/70 py-1 rounded border border-slate-800 text-amber-300">DINO <span id="lat-dino">42</span>ms</div>
+          <div class="bg-slate-900/70 py-1 rounded border border-slate-800 text-violet-300">SAM <span id="lat-sam">19</span>ms</div>
+        </div>
       </div>
-    </section>
 
-    <section class="section-wrap section-block" id="blog">
-      <div class="section-heading"><div><span class="section-kicker">06 — NOTES</span><h2 data-i18n="blog.title">研究笔记</h2></div><p data-i18n="blog.intro">记录算法推导、工程实践、数据处理经验和阅读笔记。</p></div>
-      <div class="blog-grid">
-        <a class="blog-card" href="#contact"><span>GNSS / POSITIONING</span><h3 data-i18n="blog.b1">单天线 GNSS 定向与运动约束</h3><small>Research note · 8 min read ↗</small></a>
-        <a class="blog-card" href="#contact"><span>SLAM / OPTIMIZATION</span><h3 data-i18n="blog.b2">因子图优化中的状态估计与传感器融合</h3><small>Technical note · 12 min read ↗</small></a>
-        <a class="blog-card" href="#contact"><span>GEODESY / MACHINE LEARNING</span><h3 data-i18n="blog.b3">深度核学习在协方差建模中的应用</h3><small>Research note · 10 min read ↗</small></a>
+      <!-- Georeferenced Semantic Objects Table -->
+      <div class="pt-2 border-t border-slate-800 flex-1 flex flex-col min-h-0">
+        <div class="flex items-center justify-between mb-1.5">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-violet-400">
+            地理配准语义目标 (<span id="obj-table-count">0</span>)
+          </h2>
+          <span class="text-[10px] text-slate-400">点击定位目标</span>
+        </div>
+        <div class="bg-slate-900/70 rounded-lg border border-slate-800 overflow-hidden">
+          <div class="max-h-52 overflow-y-auto">
+            <table class="w-full text-left border-collapse text-[10px] font-mono">
+              <thead class="bg-slate-800/90 text-slate-400 sticky top-0">
+                <tr>
+                  <th class="py-1.5 px-2">类别 / 置信度</th>
+                  <th class="py-1.5 px-1.5">WGS84 坐标</th>
+                  <th class="py-1.5 px-1.5 text-right">高程/帧</th>
+                </tr>
+              </thead>
+              <tbody id="semantic-table-body" class="divide-y divide-slate-800/80">
+                <tr>
+                  <td colspan="3" class="py-4 text-center text-slate-500">等待无人机扫描重建目标...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
-    </section>
 
-    <section class="section-wrap contact-section" id="contact">
-      <div class="contact-box"><span class="section-kicker">LET'S CONNECT</span><h2 data-i18n="contact.title">交流想法，探索合作。</h2><p data-i18n="contact.desc">欢迎就科研合作、学术交流、开源项目和技术问题联系我。</p><a class="button button-primary" href="mailto:your-email@example.com">your-email@example.com ↗</a><div class="social-links"><a href="https://github.com/" target="_blank" rel="noopener">GitHub ↗</a><a href="#" target="_blank" rel="noopener">Google Scholar ↗</a><a href="#" target="_blank" rel="noopener">ORCID ↗</a></div></div>
-    </section>
-  </main>
-  <footer class="site-footer"><a class="brand" href="#home"><span class="brand-mark">R<span>.</span></span><span class="brand-name">RESEARCH<span> / LAB</span></span></a><p>© <span id="year"></span> Researcher Portfolio. <span data-i18n="footer.rights">保留所有权利。</span></p><a href="#home" data-i18n="footer.top">返回顶部 ↑</a></footer>
-  <script src="assets/js/i18n.js"></script><script src="assets/js/main.js"></script>
+    </div>
+  </aside>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Main Modular Application Script -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    /* =========================================================================
+     * 1. GLOBAL CONFIGURATION & SEMANTIC PALETTE
+     * ========================================================================= */
+    const WORLD_SIZE = 200; // 200m x 200m survey area (-100 to +100)
+    const HALF_WORLD = WORLD_SIZE / 2;
+
+    const SEMANTIC_CATEGORIES = {
+      'building':     { color: '#38bdf8', hex: 0x38bdf8, label: '建筑物', bg: 'rgba(56, 189, 248, 0.28)' },
+      'vehicle':      { color: '#f59e0b', hex: 0xf59e0b, label: '车辆',   bg: 'rgba(245, 158, 11, 0.35)' },
+      'solar panel':  { color: '#a855f7', hex: 0xa855f7, label: '光伏板', bg: 'rgba(168, 85, 247, 0.32)' },
+      'helipad':      { color: '#ec4899', hex: 0xec4899, label: '停机坪', bg: 'rgba(236, 72, 153, 0.32)' },
+      'tree':         { color: '#10b981', hex: 0x10b981, label: '树木',   bg: 'rgba(16, 185, 129, 0.30)' },
+      'storage tank': { color: '#ef4444', hex: 0xef4444, label: '储罐',   bg: 'rgba(239, 68, 68, 0.30)' },
+    };
+
+    /**
+     * Utility: Show non-blocking toast notification
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900/95 border-cyan-500/50 text-cyan-200',
+        success: 'bg-slate-900/95 border-emerald-500/50 text-emerald-200',
+        error: 'bg-slate-900/95 border-red-500/50 text-red-200',
+      };
+      el.className = `px-4 py-2 rounded-lg border text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    /* =========================================================================
+     * 2. GEOPROJECTION MODULE (Local ENU <-> WGS84)
+     *    Three.js Convention: +X = East, +Y = Up, -Z = North
+     * ========================================================================= */
+    class GeoProjection {
+      constructor(originLat = 35.658034, originLon = 139.701636, originAlt = 45.0) {
+        this.originLat = originLat;
+        this.originLon = originLon;
+        this.originAlt = originAlt;
+        this.R_EARTH = 6378137.0; // WGS84 semi-major axis (meters)
+      }
+
+      /** Convert Three.js local coordinates (x=East, y=Up, z=-North) to WGS84 */
+      localToWGS84(x, y, z) {
+        const east = x;
+        const north = -z;
+        const up = y;
+        const dLat = (north / this.R_EARTH) * (180 / Math.PI);
+        const dLon = (east / (this.R_EARTH * Math.cos(this.originLat * Math.PI / 180))) * (180 / Math.PI);
+        return {
+          lat: this.originLat + dLat,
+          lon: this.originLon + dLon,
+          alt: this.originAlt + up,
+        };
+      }
+
+      /** Convert WGS84 to Three.js local coordinates */
+      wgs84ToLocal(lat, lon, alt) {
+        const north = (lat - this.originLat) * (Math.PI / 180) * this.R_EARTH;
+        const east = (lon - this.originLon) * (Math.PI / 180) * this.R_EARTH * Math.cos(this.originLat * Math.PI / 180);
+        const up = alt - this.originAlt;
+        return new THREE.Vector3(east, up, -north);
+      }
+    }
+
+    /* =========================================================================
+     * 3. SYNTHETIC WORLD GENERATOR (200m x 200m Site + Procedural Orthophoto)
+     * ========================================================================= */
+    class SyntheticWorldGenerator {
+      constructor() {
+        this.objects = [];
+        this.orthoCanvas = document.createElement('canvas');
+        this.orthoCanvas.width = 1024;
+        this.orthoCanvas.height = 1024;
+        this.generateObjects();
+        this.renderPriorOrthophoto();
+      }
+
+      /** Deterministic pseudo-random helper for reproducible layouts */
+      seededRandom(seed) {
+        let s = seed % 2147483647;
+        if (s <= 0) s += 2147483646;
+        return () => {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+      }
+
+      generateObjects() {
+        const rand = this.seededRandom(4207);
+        let idCounter = 1;
+        const addObj = (category, x, z, w, h, d, yaw = 0, baseColor = '#94a3b8') => {
+          this.objects.push({
+            id: `OBJ_${String(idCounter++).padStart(3, '0')}`,
+            category,
+            x, y: h / 2, z,
+            w, h, d,
+            yaw,
+            baseColor,
+            // Perception state (populated incrementally)
+            observations: 0,
+            confidence: 0,
+            detected: false,
+            pointIndices: [],
+            meshGroup: null,
+            bboxHelper: null,
+            labelSprite: null,
+          });
+        };
+
+        // 1. Buildings (8 multi-story structures)
+        addObj('building', -55, -45, 24, 18, 18, 0, '#64748b');
+        addObj('building', -55, -15, 20, 12, 14, 0, '#71717a');
+        addObj('building', -48, 38, 28, 22, 16, 0.1, '#475569');
+        addObj('building', 42, -52, 26, 16, 20, 0, '#64748b');
+        addObj('building', 50, -18, 18, 14, 16, 0, '#52525b');
+        addObj('building', 48, 42, 24, 19, 18, -0.08, '#475569');
+        addObj('building', -12, -58, 16, 11, 14, 0, '#64748b');
+        addObj('building', 10, 56, 22, 13, 14, 0, '#57534e');
+
+        // 2. Helipad (1 central-east marked H pad)
+        addObj('helipad', 16, -8, 15, 0.6, 15, 0, '#334155');
+
+        // 3. Solar Panels (5 photovoltaic arrays - rooftop & ground)
+        addObj('solar panel', -55, -45, 16, 1.2, 10, 0, '#1d4ed8'); // on building roof
+        this.objects[this.objects.length - 1].y = 18.6;
+        addObj('solar panel', 42, -52, 18, 1.2, 12, 0, '#1e40af'); // on building roof
+        this.objects[this.objects.length - 1].y = 16.6;
+        addObj('solar panel', -16, 26, 14, 1.4, 8, 0, '#1d4ed8');
+        addObj('solar panel', -16, 37, 14, 1.4, 8, 0, '#1d4ed8');
+        addObj('solar panel', 14, 28, 16, 1.4, 9, 0, '#1e40af');
+
+        // 4. Storage Tanks (4 cylindrical industrial silos)
+        addObj('storage tank', 68, 10, 9, 13, 9, 0, '#cbd5e1');
+        addObj('storage tank', 68, 24, 9, 13, 9, 0, '#cbd5e1');
+        addObj('storage tank', 54, 17, 7, 10, 7, 0, '#94a3b8');
+        addObj('storage tank', -72, 12, 8, 11, 8, 0, '#cbd5e1');
+
+        // 5. Vehicles (9 cars/trucks along roads & parking)
+        const vehicleSpecs = [
+          [-2, -28, 2.4, 1.8, 5.2, 0, '#e2e8f0'],
+          [3, -12, 2.2, 1.6, 4.6, 0, '#f8fafc'],
+          [-2, 14, 2.5, 2.2, 6.0, 0, '#cbd5e1'],
+          [3, 44, 2.2, 1.6, 4.5, 0, '#94a3b8'],
+          [-32, -2, 4.8, 1.7, 2.3, 0, '#e2e8f0'],
+          [-18, 3, 5.5, 2.1, 2.5, 0, '#cbd5e1'],
+          [30, 3, 4.6, 1.6, 2.2, 0, '#f1f5f9'],
+          [-28, 22, 2.3, 1.6, 4.5, 0, '#e2e8f0'],
+          [28, -32, 2.3, 1.6, 4.6, 0, '#cbd5e1'],
+        ];
+        for (const v of vehicleSpecs) {
+          addObj('vehicle', v[0], v[1], v[2], v[3], v[4], v[5], v[6]);
+        }
+
+        // 6. Trees (10 foliage clusters around perimeter & parks)
+        const treeCoords = [
+          [-76, -68], [-64, -74], [-78, -32], [-74, 58], [-32, 70],
+          [32, -74], [74, -66], [76, -34], [76, 60], [-26, -34]
+        ];
+        for (const [tx, tz] of treeCoords) {
+          const r = 5 + rand() * 3.5;
+          const h = 7 + rand() * 5;
+          addObj('tree', tx, tz, r, h, r, 0, '#15803d');
+        }
+      }
+
+      /** Renders the 2D Prior Orthophoto texture (used as ground plane & 2D nadir feed) */
+      renderPriorOrthophoto() {
+        const ctx = this.orthoCanvas.getContext('2d');
+        const S = this.orthoCanvas.width;
+        const toPx = (val) => ((val + HALF_WORLD) / WORLD_SIZE) * S;
+        const scalePx = (val) => (val / WORLD_SIZE) * S;
+
+        // Base terrain (satellite urban/industrial earth tone)
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 0, S, S);
+
+        // Subtle terrain patches
+        ctx.fillStyle = '#1b2e26';
+        ctx.fillRect(toPx(-95), toPx(-95), scalePx(60), scalePx(55));
+        ctx.fillRect(toPx(55), toPx(-95), scalePx(40), scalePx(65));
+        ctx.fillRect(toPx(-95), toPx(50), scalePx(75), scalePx(45));
+
+        // Asphalt Roads (Crossroad at x=0 and z=0)
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(toPx(-7), 0, scalePx(14), S); // N-S road
+        ctx.fillRect(0, toPx(-7), S, scalePx(14)); // E-W road
+
+        // Road center dashed markings
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([12, 10]);
+        ctx.beginPath();
+        ctx.moveTo(toPx(0), 0); ctx.lineTo(toPx(0), S);
+        ctx.moveTo(0, toPx(0)); ctx.lineTo(S, toPx(0));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Coordinate Grid (every 20m)
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+        ctx.lineWidth = 1;
+        for (let m = -80; m <= 80; m += 20) {
+          ctx.beginPath();
+          ctx.moveTo(toPx(m), 0); ctx.lineTo(toPx(m), S);
+          ctx.moveTo(0, toPx(m)); ctx.lineTo(S, toPx(m));
+          ctx.stroke();
+        }
+
+        // Draw 2D footprints of all objects onto the prior orthophoto
+        for (const obj of this.objects) {
+          ctx.save();
+          ctx.translate(toPx(obj.x), toPx(obj.z));
+          ctx.rotate(obj.yaw);
+          const pw = scalePx(obj.w);
+          const pd = scalePx(obj.d);
+
+          if (obj.category === 'building') {
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(-pw / 2, -pd / 2, pw, pd);
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(-pw / 2, -pd / 2, pw, pd);
+          } else if (obj.category === 'solar panel') {
+            ctx.fillStyle = '#1e3a8a';
+            ctx.fillRect(-pw / 2, -pd / 2, pw, pd);
+            ctx.strokeStyle = '#60a5fa';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(-pw / 2, -pd / 2, pw, pd);
+          } else if (obj.category === 'helipad') {
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-pw / 2, -pd / 2, pw, pd);
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, pw * 0.38, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#facc15';
+            ctx.font = `bold ${Math.round(pw * 0.45)}px monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('H', 0, 2);
+          } else if (obj.category === 'storage tank') {
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath();
+            ctx.arc(0, 0, pw / 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          } else if (obj.category === 'vehicle') {
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(-pw / 2, -pd / 2, pw, pd);
+          } else if (obj.category === 'tree') {
+            ctx.fillStyle = '#166534';
+            ctx.beginPath();
+            ctx.arc(0, 0, pw / 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+    }
+
+    /* =========================================================================
+     * 4. ORTHOSLAM MODULE (6-DoF Trajectory + Drift Comparison + Landmark Rays)
+     * ========================================================================= */
+    class OrthoSLAMModule {
+      constructor(scene) {
+        this.scene = scene;
+        this.group = new THREE.Group();
+        this.scene.add(this.group);
+
+        this.pattern = 'lawnmower';
+        this.waypoints = [];
+        this.maxSamples = 1200;
+
+        // OrthoSLAM Georeferenced Trajectory (Cyan solid line)
+        this.slamPositions = new Float32Array(this.maxSamples * 3);
+        this.slamGeom = new THREE.BufferGeometry();
+        this.slamGeom.setAttribute('position', new THREE.BufferAttribute(this.slamPositions, 3));
+        this.slamGeom.setDrawRange(0, 0);
+        this.slamLine = new THREE.Line(
+          this.slamGeom,
+          new THREE.LineBasicMaterial({ color: 0x06b6d4, linewidth: 2 })
+        );
+        this.group.add(this.slamLine);
+
+        // Raw Drifted GNSS/VO Trajectory (Amber dashed line)
+        this.driftPositions = new Float32Array(this.maxSamples * 3);
+        this.driftGeom = new THREE.BufferGeometry();
+        this.driftGeom.setAttribute('position', new THREE.BufferAttribute(this.driftPositions, 3));
+        this.driftGeom.setDrawRange(0, 0);
+        this.driftLine = new THREE.Line(
+          this.driftGeom,
+          new THREE.LineDashedMaterial({ color: 0xf59e0b, dashSize: 2.5, gapSize: 1.5, transparent: true, opacity: 0.75 })
+        );
+        this.group.add(this.driftLine);
+
+        // Feature-matching rays from UAV to orthophoto landmarks
+        this.rayCount = 8;
+        this.rayPositions = new Float32Array(this.rayCount * 2 * 3);
+        this.rayGeom = new THREE.BufferGeometry();
+        this.rayGeom.setAttribute('position', new THREE.BufferAttribute(this.rayPositions, 3));
+        this.rayLines = new THREE.LineSegments(
+          this.rayGeom,
+          new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })
+        );
+        this.group.add(this.rayLines);
+
+        // UAV 3D Model + Camera Frustum Pyramid
+        this.uavGroup = this.createUAVModel();
+        this.scene.add(this.uavGroup);
+
+        this.sampleCount = 0;
+        this.setPattern('lawnmower');
+      }
+
+      createUAVModel() {
+        const g = new THREE.Group();
+        // Central body
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(2.2, 0.7, 2.2),
+          new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.6, roughness: 0.3 })
+        );
+        g.add(body);
+
+        // 4 Arms & Rotors
+        const armMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+        const rotorMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+        const offsets = [[2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]];
+        this.rotors = [];
+        for (const [ox, oz] of offsets) {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.2, 3.1), armMat);
+          arm.position.set(ox * 0.5, 0, oz * 0.5);
+          arm.rotation.y = Math.atan2(ox, oz);
+          g.add(arm);
+
+          const rotor = new THREE.Mesh(new THREE.RingGeometry(0.3, 1.15, 16), rotorMat);
+          rotor.rotation.x = -Math.PI / 2;
+          rotor.position.set(ox, 0.35, oz);
+          g.add(rotor);
+          this.rotors.push(rotor);
+        }
+
+        // Downward Camera Frustum Wireframe (footprint ~44m x 36m at 42m altitude)
+        const frustumGeom = new THREE.BufferGeometry();
+        const fw = 22, fd = 18, fh = -42;
+        const pts = [
+          0,0,0, -fw,fh,-fd,  0,0,0, fw,fh,-fd,  0,0,0, fw,fh,fd,  0,0,0, -fw,fh,fd,
+          -fw,fh,-fd, fw,fh,-fd,  fw,fh,-fd, fw,fh,fd,  fw,fh,fd, -fw,fh,fd,  -fw,fh,fd, -fw,fh,-fd
+        ];
+        frustumGeom.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+        const frustum = new THREE.LineSegments(
+          frustumGeom,
+          new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.5 })
+        );
+        g.add(frustum);
+
+        return g;
+      }
+
+      setPattern(pattern) {
+        this.pattern = pattern;
+        this.waypoints = [];
+        const alt = 42;
+        if (pattern === 'lawnmower') {
+          const xs = [-68, -34, 0, 34, 68];
+          xs.forEach((x, idx) => {
+            if (idx % 2 === 0) {
+              this.waypoints.push(new THREE.Vector3(x, alt, -68), new THREE.Vector3(x, alt, 68));
+            } else {
+              this.waypoints.push(new THREE.Vector3(x, alt, 68), new THREE.Vector3(x, alt, -68));
+            }
+          });
+        } else if (pattern === 'orbit') {
+          const steps = 40;
+          for (let i = 0; i <= steps; i++) {
+            const a = (i / steps) * Math.PI * 2;
+            this.waypoints.push(new THREE.Vector3(Math.cos(a) * 62, alt, Math.sin(a) * 62));
+          }
+        } else if (pattern === 'figure8') {
+          const steps = 50;
+          for (let i = 0; i <= steps; i++) {
+            const a = (i / steps) * Math.PI * 2;
+            const x = Math.sin(a) * 70;
+            const z = Math.sin(a) * Math.cos(a) * 110;
+            this.waypoints.push(new THREE.Vector3(x, alt, z));
+          }
+        }
+        this.curve = new THREE.CatmullRomCurve3(this.waypoints);
+        this.reset();
+      }
+
+      reset() {
+        this.sampleCount = 0;
+        this.slamGeom.setDrawRange(0, 0);
+        this.driftGeom.setDrawRange(0, 0);
+      }
+
+      /** Evaluate UAV 6-DoF pose at normalized progress t in [0, 1] */
+      update(t, timeSec) {
+        const clampedT = Math.min(Math.max(t, 0), 0.9999);
+        const pos = this.curve.getPointAt(clampedT);
+        const tangent = this.curve.getTangentAt(clampedT).normalize();
+        const yaw = Math.atan2(tangent.x, tangent.z);
+
+        // Subtle realistic pitch/roll oscillation
+        const pitch = Math.sin(timeSec * 2.1) * 0.04;
+        const roll = Math.cos(timeSec * 1.7) * 0.05;
+
+        this.uavGroup.position.copy(pos);
+        this.uavGroup.rotation.set(pitch, yaw, roll);
+
+        // Spin rotors
+        for (const r of this.rotors) r.rotation.z += 0.35;
+
+        // Append trajectory sample
+        const targetSamples = Math.floor(clampedT * (this.maxSamples - 1)) + 1;
+        while (this.sampleCount < targetSamples && this.sampleCount < this.maxSamples) {
+          const st = this.sampleCount / (this.maxSamples - 1);
+          const p = this.curve.getPointAt(st);
+          const i3 = this.sampleCount * 3;
+          this.slamPositions[i3] = p.x;
+          this.slamPositions[i3 + 1] = p.y;
+          this.slamPositions[i3 + 2] = p.z;
+
+          // Simulated GNSS/VO drift growing with time
+          const driftX = Math.sin(st * 11) * (1.5 + st * 4.5);
+          const driftZ = Math.cos(st * 9) * (1.5 + st * 4.2);
+          const driftY = Math.sin(st * 15) * 1.2;
+          this.driftPositions[i3] = p.x + driftX;
+          this.driftPositions[i3 + 1] = p.y + driftY;
+          this.driftPositions[i3 + 2] = p.z + driftZ;
+
+          this.sampleCount++;
+        }
+
+        this.slamGeom.attributes.position.needsUpdate = true;
+        this.slamGeom.setDrawRange(0, this.sampleCount);
+        this.driftGeom.attributes.position.needsUpdate = true;
+        this.driftGeom.setDrawRange(0, this.sampleCount);
+        this.driftLine.computeLineDistances();
+
+        // Update animated feature-matching rays to ground landmarks inside frustum
+        const rArr = this.rayPositions;
+        for (let i = 0; i < this.rayCount; i++) {
+          const angle = (i / this.rayCount) * Math.PI * 2 + Math.floor(timeSec * 2) * 0.4;
+          const rad = 8 + (i % 3) * 5;
+          const gx = pos.x + Math.cos(angle) * rad;
+          const gz = pos.z + Math.sin(angle) * rad;
+          const idx = i * 6;
+          rArr[idx] = pos.x;     rArr[idx + 1] = pos.y - 0.5; rArr[idx + 2] = pos.z;
+          rArr[idx + 3] = gx;    rArr[idx + 4] = 0.2;         rArr[idx + 5] = gz;
+        }
+        this.rayGeom.attributes.position.needsUpdate = true;
+
+        return { pos, yaw, pitch, roll };
+      }
+
+      setVisibility(showSlam, showDrift) {
+        this.slamLine.visible = showSlam;
+        this.rayLines.visible = showSlam;
+        this.driftLine.visible = showDrift;
+      }
+    }
+
+    /* =========================================================================
+     * 5. OPENREALM MODULE (Incremental 3D Point Cloud + DSM Surface Mesh)
+     * ========================================================================= */
+    class OpenREALMModule {
+      constructor(scene, worldObjects) {
+        this.scene = scene;
+        this.worldObjects = worldObjects;
+        this.pointCloudGroup = new THREE.Group();
+        this.dsmGroup = new THREE.Group();
+        this.scene.add(this.pointCloudGroup);
+        this.scene.add(this.dsmGroup);
+
+        // Coverage grid (40x40 cells of 5m x 5m)
+        this.gridRes = 40;
+        this.coveredCells = new Uint8Array(this.gridRes * this.gridRes);
+        this.coveredCount = 0;
+
+        this.semanticColorEnabled = true;
+        this.buildFullPointCloudAndDSM();
+      }
+
+      buildFullPointCloudAndDSM() {
+        const pts = [];
+        const baseColors = [];
+        const semColors = [];
+        const objOwner = []; // -1 for terrain, >=0 for object index
+
+        const tmpColor = new THREE.Color();
+
+        // 1. Sample dense points for each 3D semantic object + create hidden DSM mesh
+        this.worldObjects.forEach((obj, objIdx) => {
+          obj.pointIndices = [];
+          const semHex = SEMANTIC_CATEGORIES[obj.category]?.hex || 0x38bdf8;
+
+          // Create translucent DSM mesh for the object (initially hidden until scanned)
+          let geom;
+          if (obj.category === 'storage tank') {
+            geom = new THREE.CylinderGeometry(obj.w / 2, obj.w / 2, obj.h, 20);
+          } else if (obj.category === 'tree') {
+            geom = new THREE.ConeGeometry(obj.w / 2, obj.h, 10);
+          } else {
+            geom = new THREE.BoxGeometry(obj.w, obj.h, obj.d);
+          }
+          const mat = new THREE.MeshStandardMaterial({
+            color: obj.baseColor,
+            transparent: true,
+            opacity: 0.42,
+            roughness: 0.65,
+            metalness: 0.15,
+          });
+          const mesh = new THREE.Mesh(geom, mat);
+          mesh.position.set(obj.x, obj.y, obj.z);
+          mesh.rotation.y = -obj.yaw;
+          mesh.visible = false;
+          this.dsmGroup.add(mesh);
+          obj.meshGroup = mesh;
+
+          // Sample surface points for OpenREALM dense point cloud
+          const density = obj.category === 'building' ? 280 : (obj.category === 'vehicle' ? 75 : 130);
+          for (let i = 0; i < density; i++) {
+            let px, py, pz;
+            if (obj.category === 'storage tank' || obj.category === 'tree') {
+              const a = Math.random() * Math.PI * 2;
+              const r = (obj.w / 2) * (obj.category === 'tree' ? Math.random() : (0.85 + Math.random() * 0.15));
+              px = obj.x + Math.cos(a) * r;
+              pz = obj.z + Math.sin(a) * r;
+              py = (obj.y - obj.h / 2) + Math.random() * obj.h;
+            } else {
+              // Roof or walls
+              const onRoof = Math.random() > 0.35;
+              const lx = (Math.random() - 0.5) * obj.w;
+              const lz = (Math.random() - 0.5) * obj.d;
+              const ly = onRoof ? obj.h / 2 : (Math.random() - 0.5) * obj.h;
+              const cosY = Math.cos(-obj.yaw), sinY = Math.sin(-obj.yaw);
+              px = obj.x + lx * cosY - lz * sinY;
+              pz = obj.z + lx * sinY + lz * cosY;
+              py = obj.y + ly;
+            }
+
+            const pIdx = pts.length / 3;
+            obj.pointIndices.push(pIdx);
+            pts.push(px, Math.max(0.15, py), pz);
+
+            tmpColor.set(obj.baseColor);
+            baseColors.push(tmpColor.r, tmpColor.g, tmpColor.b);
+
+            tmpColor.setHex(semHex);
+            semColors.push(tmpColor.r, tmpColor.g, tmpColor.b);
+
+            objOwner.push(objIdx);
+          }
+        });
+
+        // 2. Sample ground terrain points
+        const groundCount = 5500;
+        for (let i = 0; i < groundCount; i++) {
+          const gx = (Math.random() - 0.5) * WORLD_SIZE;
+          const gz = (Math.random() - 0.5) * WORLD_SIZE;
+          pts.push(gx, 0.15 + Math.random() * 0.2, gz);
+          baseColors.push(0.28, 0.38, 0.48);
+          semColors.push(0.28, 0.38, 0.48);
+          objOwner.push(-1);
+        }
+
+        this.totalPoints = pts.length / 3;
+        this.rawPositions = new Float32Array(pts);
+        this.baseColors = new Float32Array(baseColors);
+        this.semColors = new Float32Array(semColors);
+        this.objOwner = new Int16Array(objOwner);
+        this.revealed = new Uint8Array(this.totalPoints);
+        this.revealedCount = 0;
+
+        // Visible BufferGeometry (hidden points placed at y = -999)
+        this.displayPositions = new Float32Array(this.totalPoints * 3);
+        this.displayColors = new Float32Array(this.totalPoints * 3);
+        for (let i = 0; i < this.totalPoints; i++) {
+          this.displayPositions[i * 3 + 1] = -999;
+        }
+
+        this.pcGeom = new THREE.BufferGeometry();
+        this.pcGeom.setAttribute('position', new THREE.BufferAttribute(this.displayPositions, 3));
+        this.pcGeom.setAttribute('color', new THREE.BufferAttribute(this.displayColors, 3));
+
+        const pcMat = new THREE.PointsMaterial({
+          size: 0.72,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.92,
+        });
+        this.pointsMesh = new THREE.Points(this.pcGeom, pcMat);
+        this.pointsMesh.frustumCulled = false;
+        this.pointCloudGroup.add(this.pointsMesh);
+      }
+
+      /** Incrementally reveal points & DSM meshes inside the UAV's downward frustum */
+      revealInFrustum(uavX, uavZ, halfW = 24, halfD = 20) {
+        let changed = false;
+
+        // 1. Update DSM coverage grid
+        const minC = Math.max(0, Math.floor(((uavX - halfW + HALF_WORLD) / WORLD_SIZE) * this.gridRes));
+        const maxC = Math.min(this.gridRes - 1, Math.floor(((uavX + halfW + HALF_WORLD) / WORLD_SIZE) * this.gridRes));
+        const minR = Math.max(0, Math.floor(((uavZ - halfD + HALF_WORLD) / WORLD_SIZE) * this.gridRes));
+        const maxR = Math.min(this.gridRes - 1, Math.floor(((uavZ + halfD + HALF_WORLD) / WORLD_SIZE) * this.gridRes));
+        for (let r = minR; r <= maxR; r++) {
+          for (let c = minC; c <= maxC; c++) {
+            const idx = r * this.gridRes + c;
+            if (!this.coveredCells[idx]) {
+              this.coveredCells[idx] = 1;
+              this.coveredCount++;
+            }
+          }
+        }
+
+        // 2. Reveal dense points inside frustum
+        for (let i = 0; i < this.totalPoints; i++) {
+          if (this.revealed[i]) continue;
+          const i3 = i * 3;
+          const px = this.rawPositions[i3];
+          const pz = this.rawPositions[i3 + 2];
+          if (Math.abs(px - uavX) <= halfW && Math.abs(pz - uavZ) <= halfD) {
+            this.revealed[i] = 1;
+            this.revealedCount++;
+            this.displayPositions[i3] = px;
+            this.displayPositions[i3 + 1] = this.rawPositions[i3 + 1];
+            this.displayPositions[i3 + 2] = pz;
+
+            const owner = this.objOwner[i];
+            const useSem = this.semanticColorEnabled && owner >= 0 && this.worldObjects[owner].detected;
+            const srcCol = useSem ? this.semColors : this.baseColors;
+            this.displayColors[i3] = srcCol[i3];
+            this.displayColors[i3 + 1] = srcCol[i3 + 1];
+            this.displayColors[i3 + 2] = srcCol[i3 + 2];
+            changed = true;
+          }
+        }
+
+        // 3. Reveal DSM meshes for objects inside frustum
+        for (const obj of this.worldObjects) {
+          if (!obj.meshGroup.visible && Math.abs(obj.x - uavX) <= halfW && Math.abs(obj.z - uavZ) <= halfD) {
+            obj.meshGroup.visible = true;
+          }
+        }
+
+        if (changed) {
+          this.pcGeom.attributes.position.needsUpdate = true;
+          this.pcGeom.attributes.color.needsUpdate = true;
+        }
+      }
+
+      /** Re-paint point cloud colors when semantic mode or detections change */
+      refreshSemanticColors(activeCategories) {
+        for (let i = 0; i < this.totalPoints; i++) {
+          if (!this.revealed[i]) continue;
+          const owner = this.objOwner[i];
+          const i3 = i * 3;
+          const useSem = this.semanticColorEnabled &&
+            owner >= 0 &&
+            this.worldObjects[owner].detected &&
+            activeCategories.has(this.worldObjects[owner].category);
+          const src = useSem ? this.semColors : this.baseColors;
+          this.displayColors[i3] = src[i3];
+          this.displayColors[i3 + 1] = src[i3 + 1];
+          this.displayColors[i3 + 2] = src[i3 + 2];
+        }
+        this.pcGeom.attributes.color.needsUpdate = true;
+      }
+
+      reset() {
+        this.coveredCells.fill(0);
+        this.coveredCount = 0;
+        this.revealed.fill(0);
+        this.revealedCount = 0;
+        for (let i = 0; i < this.totalPoints; i++) {
+          this.displayPositions[i * 3 + 1] = -999;
+        }
+        this.pcGeom.attributes.position.needsUpdate = true;
+        for (const obj of this.worldObjects) {
+          if (obj.meshGroup) obj.meshGroup.visible = false;
+        }
+      }
+
+      getCoveragePercent() {
+        return (this.coveredCount / (this.gridRes * this.gridRes)) * 100;
+      }
+    }
+
+    /* =========================================================================
+     * 6. PERCEPTION MODULE (GroundingDINO + FastSAM + 2D-to-3D Fusion)
+     * ========================================================================= */
+    class PerceptionModule {
+      constructor(scene, worldObjects, geoProj) {
+        this.scene = scene;
+        this.worldObjects = worldObjects;
+        this.geoProj = geoProj;
+        this.bboxGroup = new THREE.Group();
+        this.scene.add(this.bboxGroup);
+
+        this.activeCategories = new Set(Object.keys(SEMANTIC_CATEGORIES));
+        this.showBBoxes = true;
+        this.keyframeCounter = 0;
+        this.lastKeyframeTime = -1;
+        this.currentFrameDetections = [];
+      }
+
+      createLabelSprite(text, colorHex) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.strokeStyle = colorHex;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(4, 8, 248, 48, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 20px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 128, 32);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+        const sprite = new THREE.Sprite(mat);
+        sprite.scale.set(11, 2.75, 1);
+        return sprite;
+      }
+
+      /** Run simulated GroundingDINO + FastSAM keyframe inference & 2D-to-3D fusion */
+      processKeyframe(uavX, uavZ, timeSec, openRealm) {
+        // Trigger keyframe every ~0.35s
+        if (timeSec - this.lastKeyframeTime < 0.35) return false;
+        this.lastKeyframeTime = timeSec;
+        this.keyframeCounter++;
+
+        const halfW = 22, halfD = 18;
+        this.currentFrameDetections = [];
+        let newDiscovery = false;
+
+        for (const obj of this.worldObjects) {
+          if (Math.abs(obj.x - uavX) <= halfW && Math.abs(obj.z - uavZ) <= halfD) {
+            if (!this.activeCategories.has(obj.category)) continue;
+
+            obj.observations++;
+            // Multi-view Bayesian confidence accumulation
+            const baseConf = 0.72 + (obj.id.charCodeAt(4) % 15) * 0.01;
+            obj.confidence = Math.min(0.99, baseConf + Math.log1p(obj.observations) * 0.08);
+            this.currentFrameDetections.push(obj);
+
+            if (!obj.detected && obj.observations >= 1) {
+              obj.detected = true;
+              newDiscovery = true;
+              this.create3DAnnotation(obj);
+            }
+          }
+        }
+
+        if (newDiscovery) {
+          openRealm.refreshSemanticColors(this.activeCategories);
+        }
+        return true;
+      }
+
+      create3DAnnotation(obj) {
+        const catInfo = SEMANTIC_CATEGORIES[obj.category] || { color: '#38bdf8', hex: 0x38bdf8 };
+        // 3D Oriented Wireframe Bounding Box
+        const boxGeom = new THREE.BoxGeometry(obj.w + 0.8, obj.h + 0.8, obj.d + 0.8);
+        const edges = new THREE.EdgesGeometry(boxGeom);
+        const line = new THREE.LineSegments(
+          edges,
+          new THREE.LineBasicMaterial({ color: catInfo.hex, transparent: true, opacity: 0.9 })
+        );
+        line.position.set(obj.x, obj.y, obj.z);
+        line.rotation.y = -obj.yaw;
+        line.visible = this.showBBoxes && this.activeCategories.has(obj.category);
+        this.bboxGroup.add(line);
+        obj.bboxHelper = line;
+
+        // Floating 3D Label Sprite
+        const label = this.createLabelSprite(`${obj.category} ${(obj.confidence * 100).toFixed(0)}%`, catInfo.color);
+        label.position.set(obj.x, obj.y + obj.h / 2 + 2.8, obj.z);
+        label.visible = line.visible;
+        this.bboxGroup.add(label);
+        obj.labelSprite = label;
+      }
+
+      applyCategoryFilter(categoriesSet, openRealm) {
+        this.activeCategories = categoriesSet;
+        for (const obj of this.worldObjects) {
+          const vis = this.showBBoxes && obj.detected && this.activeCategories.has(obj.category);
+          if (obj.bboxHelper) obj.bboxHelper.visible = vis;
+          if (obj.labelSprite) obj.labelSprite.visible = vis;
+        }
+        openRealm.refreshSemanticColors(this.activeCategories);
+      }
+
+      setBBoxVisibility(show) {
+        this.showBBoxes = show;
+        for (const obj of this.worldObjects) {
+          const vis = show && obj.detected && this.activeCategories.has(obj.category);
+          if (obj.bboxHelper) obj.bboxHelper.visible = vis;
+          if (obj.labelSprite) obj.labelSprite.visible = vis;
+        }
+      }
+
+      reset() {
+        this.keyframeCounter = 0;
+        this.lastKeyframeTime = -1;
+        this.currentFrameDetections = [];
+        for (const obj of this.worldObjects) {
+          obj.observations = 0;
+          obj.confidence = 0;
+          obj.detected = false;
+          if (obj.bboxHelper) { this.bboxGroup.remove(obj.bboxHelper); obj.bboxHelper = null; }
+          if (obj.labelSprite) { this.bboxGroup.remove(obj.labelSprite); obj.labelSprite = null; }
+        }
+      }
+    }
+
+    /* =========================================================================
+     * 7. LIVE 2D NADIR CAMERA FEED RENDERER (GroundingDINO BBox + FastSAM Mask)
+     * ========================================================================= */
+    function renderNadirFeed(canvas, orthoCanvas, uavPos, uavYaw, worldObjects, activeCategories) {
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      const S = orthoCanvas.width;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, W, H);
+
+      // Meters visible in 2D nadir feed (44m x 33m)
+      const viewMetersW = 44;
+      const pxPerMeter = W / viewMetersW;
+      const orthoPxPerMeter = S / WORLD_SIZE;
+
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.rotate(uavYaw); // Align with drone heading
+
+      // Draw cropped orthophoto centered on UAV
+      const uavOrthoX = (uavPos.x + HALF_WORLD) * orthoPxPerMeter;
+      const uavOrthoY = (uavPos.z + HALF_WORLD) * orthoPxPerMeter;
+      const scale = pxPerMeter / orthoPxPerMeter;
+      ctx.scale(scale, scale);
+      ctx.drawImage(orthoCanvas, -uavOrthoX, -uavOrthoY);
+      ctx.restore();
+
+      // Overlay FastSAM Semi-transparent Masks & GroundingDINO 2D BBoxes
+      for (const obj of worldObjects) {
+        if (!activeCategories.has(obj.category)) continue;
+        const dx = obj.x - uavPos.x;
+        const dz = obj.z - uavPos.z;
+        if (Math.abs(dx) > 26 || Math.abs(dz) > 22) continue;
+
+        // Transform world offset into rotated nadir camera frame
+        const cosY = Math.cos(uavYaw), sinY = Math.sin(uavYaw);
+        const rx = dx * cosY - dz * sinY;
+        const rz = dx * sinY + dz * cosY;
+
+        const cx = W / 2 + rx * pxPerMeter;
+        const cy = H / 2 + rz * pxPerMeter;
+        const bw = Math.max(12, obj.w * pxPerMeter);
+        const bh = Math.max(12, obj.d * pxPerMeter);
+
+        const cat = SEMANTIC_CATEGORIES[obj.category] || { color: '#38bdf8', bg: 'rgba(56,189,248,0.3)' };
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(uavYaw + obj.yaw);
+
+        // FastSAM Mask (organic blob/polygon)
+        ctx.fillStyle = cat.bg;
+        ctx.beginPath();
+        if (obj.category === 'tree' || obj.category === 'storage tank' || obj.category === 'helipad') {
+          ctx.ellipse(0, 0, bw * 0.52, bh * 0.52, 0, 0, Math.PI * 2);
+        } else {
+          ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 4);
+        }
+        ctx.fill();
+
+        // GroundingDINO 2D Bounding Box
+        ctx.strokeStyle = cat.color;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(-bw / 2 - 2, -bh / 2 - 2, bw + 4, bh + 4);
+        ctx.restore();
+
+        // Label Pill
+        const conf = obj.confidence > 0 ? (obj.confidence * 100).toFixed(0) : '86';
+        const tag = `${obj.category} ${conf}%`;
+        ctx.font = 'bold 9px monospace';
+        const tw = ctx.measureText(tag).width + 6;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(cx - bw / 2 - 2, cy - bh / 2 - 14, tw, 12);
+        ctx.fillStyle = cat.color;
+        ctx.fillText(tag, cx - bw / 2 + 1, cy - bh / 2 - 5);
+      }
+    }
+
+    /* =========================================================================
+     * 8. MAIN APPLICATION BOOTSTRAP & INTERACTION CONTROLLER
+     * ========================================================================= */
+    function initApp() {
+      const container = document.getElementById('viewport-3d');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b1120);
+      scene.fog = new THREE.FogExp2(0x0b1120, 0.0022);
+
+      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.5, 1000);
+      camera.position.set(115, 95, 125);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI / 2 - 0.04;
+      controls.target.set(0, 5, 0);
+
+      // Lighting
+      scene.add(new THREE.AmbientLight(0xcbd5e1, 0.75));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      dirLight.position.set(80, 140, 60);
+      scene.add(dirLight);
+
+      // Core Modules
+      const geoProj = new GeoProjection();
+      const worldGen = new SyntheticWorldGenerator();
+
+      // Prior Orthophoto Ground Plane
+      const orthoTex = new THREE.CanvasTexture(worldGen.orthoCanvas);
+      orthoTex.anisotropy = 8;
+      const orthoPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE),
+        new THREE.MeshStandardMaterial({ map: orthoTex, roughness: 0.9, metalness: 0.05 })
+      );
+      orthoPlane.rotation.x = -Math.PI / 2;
+      scene.add(orthoPlane);
+
+      // Subtle Outer Grid Helper
+      const gridHelper = new THREE.GridHelper(WORLD_SIZE, 20, 0x1e293b, 0x1e293b);
+      gridHelper.position.y = 0.05;
+      scene.add(gridHelper);
+
+      const orthoSlam = new OrthoSLAMModule(scene);
+      const openRealm = new OpenREALMModule(scene, worldGen.objects);
+      const perception = new PerceptionModule(scene, worldGen.objects, geoProj);
+
+      // Simulation State
+      let isPlaying = true;
+      let speed = 1.0;
+      let progress = 0; // 0 to 1
+      let cameraMode = 'free';
+      let focusTarget = null;
+      let lastTime = performance.now();
+      let lastTableUpdate = 0;
+
+      // Populate Category Chips
+      const chipsContainer = document.getElementById('category-chips');
+      function renderCategoryChips() {
+        chipsContainer.innerHTML = '';
+        for (const [cat, info] of Object.entries(SEMANTIC_CATEGORIES)) {
+          const active = perception.activeCategories.has(cat);
+          const btn = document.createElement('button');
+          btn.className = `px-2 py-0.5 rounded-full text-[10px] font-mono border transition flex items-center gap-1 ${
+            active
+              ? 'bg-slate-800 text-slate-100 border-slate-600'
+              : 'bg-slate-900/50 text-slate-500 border-slate-800 line-through'
+          }`;
+          btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full" style="background:${info.color}"></span>${cat}`;
+          btn.onclick = () => {
+            const next = new Set(perception.activeCategories);
+            if (next.has(cat)) next.delete(cat); else next.add(cat);
+            document.getElementById('input-prompt').value = Array.from(next).join(', ');
+            perception.applyCategoryFilter(next, openRealm);
+            renderCategoryChips();
+            updateSemanticTable();
+          };
+          chipsContainer.appendChild(btn);
+        }
+      }
+      renderCategoryChips();
+
+      // Update Georeferenced Semantic Objects Table
+      function updateSemanticTable() {
+        const tbody = document.getElementById('semantic-table-body');
+        const detected = worldGen.objects
+          .filter(o => o.detected && perception.activeCategories.has(o.category))
+          .sort((a, b) => b.observations - a.observations);
+
+        document.getElementById('obj-table-count').textContent = detected.length;
+        if (detected.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="3" class="py-4 text-center text-slate-500">等待无人机扫描重建目标...</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = detected.map(obj => {
+          const wgs = geoProj.localToWGS84(obj.x, obj.y, obj.z);
+          const cat = SEMANTIC_CATEGORIES[obj.category] || { color: '#38bdf8' };
+          return `
+            <tr data-obj-id="${obj.id}" class="hover:bg-slate-800/80 cursor-pointer transition">
+              <td class="py-1.5 px-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${cat.color}"></span>
+                  <span class="text-slate-200 font-semibold">${obj.category}</span>
+                </div>
+                <div class="text-[9px] text-slate-400 pl-3.5">${(obj.confidence * 100).toFixed(1)}% · ${obj.id}</div>
+              </td>
+              <td class="py-1.5 px-1.5 text-cyan-300/90">
+                <div>${wgs.lat.toFixed(5)}°N</div>
+                <div class="text-slate-400">${wgs.lon.toFixed(5)}°E</div>
+              </td>
+              <td class="py-1.5 px-1.5 text-right">
+                <div class="text-emerald-300">${wgs.alt.toFixed(1)}m</div>
+                <div class="text-violet-300">${obj.observations} 帧</div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        // Bind row click to focus camera
+        tbody.querySelectorAll('tr[data-obj-id]').forEach(row => {
+          row.onclick = () => {
+            const obj = worldGen.objects.find(o => o.id === row.dataset.objId);
+            if (obj) {
+              cameraMode = 'free';
+              focusTarget = new THREE.Vector3(obj.x, obj.y, obj.z);
+              showToast(`已定位至 ${obj.category} (${obj.id})`, 'info');
+            }
+          };
+        });
+      }
+
+      /* ---------------- UI Event Bindings ---------------- */
+      document.getElementById('btn-toggle-left').onclick = () => {
+        document.getElementById('panel-left').classList.toggle('collapsed');
+      };
+      document.getElementById('btn-toggle-right').onclick = () => {
+        document.getElementById('panel-right').classList.toggle('collapsed');
+      };
+
+      const btnPlayPause = document.getElementById('btn-play-pause');
+      btnPlayPause.onclick = () => {
+        isPlaying = !isPlaying;
+        document.getElementById('icon-play-pause').textContent = isPlaying ? '⏸' : '▶';
+        document.getElementById('label-play-pause').textContent = isPlaying ? '暂停' : '继续';
+      };
+
+      document.getElementById('btn-reset').onclick = () => {
+        progress = 0;
+        orthoSlam.reset();
+        openRealm.reset();
+        perception.reset();
+        updateSemanticTable();
+        showToast('仿真任务已重置', 'info');
+      };
+
+      document.getElementById('select-speed').onchange = (e) => {
+        speed = parseFloat(e.target.value);
+      };
+
+      document.getElementById('select-pattern').onchange = (e) => {
+        progress = 0;
+        orthoSlam.setPattern(e.target.value);
+        openRealm.reset();
+        perception.reset();
+        updateSemanticTable();
+        showToast(`已切换航线: ${e.target.options[e.target.selectedIndex].text}`, 'info');
+      };
+
+      document.getElementById('timeline-scrubber').oninput = (e) => {
+        progress = parseFloat(e.target.value) / 1000;
+      };
+
+      // GroundingDINO Prompt Apply
+      document.getElementById('btn-apply-prompt').onclick = () => {
+        const raw = document.getElementById('input-prompt').value;
+        const parsed = raw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+        const validSet = new Set(parsed.filter(c => SEMANTIC_CATEGORIES[c]));
+        if (validSet.size === 0) {
+          showToast('未匹配到有效类别，支持: building, vehicle, solar panel, helipad, tree, storage tank', 'error');
+          return;
+        }
+        perception.applyCategoryFilter(validSet, openRealm);
+        renderCategoryChips();
+        updateSemanticTable();
+        showToast(`GroundingDINO 提示词已更新 (${validSet.size} 类)`, 'success');
+      };
+
+      // Layer Toggles
+      document.getElementById('toggle-ortho').onchange = (e) => { orthoPlane.visible = e.target.checked; };
+      document.getElementById('toggle-orthoslam').onchange = (e) => {
+        orthoSlam.setVisibility(e.target.checked, document.getElementById('toggle-drift').checked);
+      };
+      document.getElementById('toggle-drift').onchange = (e) => {
+        orthoSlam.setVisibility(document.getElementById('toggle-orthoslam').checked, e.target.checked);
+      };
+      document.getElementById('toggle-pointcloud').onchange = (e) => { openRealm.pointCloudGroup.visible = e.target.checked; };
+      document.getElementById('toggle-dsm').onchange = (e) => { openRealm.dsmGroup.visible = e.target.checked; };
+      document.getElementById('toggle-semantic-color').onchange = (e) => {
+        openRealm.semanticColorEnabled = e.target.checked;
+        openRealm.refreshSemanticColors(perception.activeCategories);
+      };
+      document.getElementById('toggle-bboxes').onchange = (e) => { perception.setBBoxVisibility(e.target.checked); };
+
+      // Camera Presets
+      document.querySelectorAll('.cam-preset-btn').forEach(btn => {
+        btn.onclick = () => {
+          const mode = btn.dataset.cam;
+          focusTarget = null;
+          if (mode === 'reset') {
+            cameraMode = 'free';
+            camera.position.set(115, 95, 125);
+            controls.target.set(0, 5, 0);
+          } else if (mode === 'top') {
+            cameraMode = 'free';
+            camera.position.set(0, 210, 0.1);
+            controls.target.set(0, 0, 0);
+          } else {
+            cameraMode = mode;
+          }
+          showToast(`视角模式: ${btn.textContent}`, 'info');
+        };
+      });
+
+      // Export WGS84 GeoJSON (RFC 7946)
+      document.getElementById('btn-export-geojson').onclick = () => {
+        const features = worldGen.objects
+          .filter(o => o.detected && perception.activeCategories.has(o.category))
+          .map(o => {
+            const wgs = geoProj.localToWGS84(o.x, o.y, o.z);
+            return {
+              type: 'Feature',
+              geometry: {
+                type: 'Point',
+                coordinates: [Number(wgs.lon.toFixed(7)), Number(wgs.lat.toFixed(7)), Number(wgs.alt.toFixed(2))],
+              },
+              properties: {
+                id: o.id,
+                category: o.category,
+                confidence: Number(o.confidence.toFixed(3)),
+                observations: o.observations,
+                dimensions_m: { width: o.w, height: o.h, depth: o.d },
+                pipeline: 'OrthoSLAM+OpenREALM+GroundingDINO+FastSAM',
+              },
+            };
+          });
+
+        const geojson = {
+          type: 'FeatureCollection',
+          name: 'AeroGeoSem_Detections',
+          crs: { type: 'name', properties: { name: 'urn:ogc:def:crs:OGC:1.3:CRS84' } },
+          features,
+        };
+
+        const blob = new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/geo+json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `aerogeosem_wgs84_${Date.now()}.geojson`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`已导出 ${features.length} 个地理配准目标 (GeoJSON)`, 'success');
+      };
+
+      // Import Real Pipeline JSON
+      const fileInput = document.getElementById('file-import-json');
+      document.getElementById('btn-import-json').onclick = () => fileInput.click();
+      fileInput.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const data = JSON.parse(ev.target.result);
+            const count = Array.isArray(data.features) ? data.features.length : (Array.isArray(data.objects) ? data.objects.length : 0);
+            showToast(`已解析任务清单 ${file.name} (${count} 条语义记录)`, 'success');
+          } catch (err) {
+            showToast('JSON 解析失败，请检查文件格式', 'error');
+          }
+        };
+        reader.readAsText(file);
+        fileInput.value = '';
+      };
+
+      // Responsive Resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      /* ---------------- Main Animation Loop ---------------- */
+      const nadirCanvas = document.getElementById('nadir-canvas');
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min((now - lastTime) / 1000, 0.1);
+        lastTime = now;
+        const timeSec = now / 1000;
+
+        if (isPlaying) {
+          progress += dt * 0.018 * speed;
+          if (progress >= 1.0) progress = 0; // Loop mission
+        }
+
+        // 1. Update OrthoSLAM 6-DoF Pose & Trajectory
+        const { pos, yaw, pitch, roll } = orthoSlam.update(progress, timeSec);
+
+        // 2. Update OpenREALM Incremental 3D Point Cloud & DSM
+        openRealm.revealInFrustum(pos.x, pos.z);
+
+        // 3. Update GroundingDINO + FastSAM Keyframe Inference & 2D-to-3D Fusion
+        const kfTriggered = perception.processKeyframe(pos.x, pos.z, timeSec, openRealm);
+
+        // 4. Render Live 2D Nadir Camera Feed
+        renderNadirFeed(nadirCanvas, worldGen.orthoCanvas, pos, yaw, worldGen.objects, perception.activeCategories);
+
+        // 5. Camera Follow / Smooth Focus
+        if (cameraMode === 'follow') {
+          const desiredPos = new THREE.Vector3(pos.x - Math.sin(yaw) * 36, pos.y + 24, pos.z - Math.cos(yaw) * 36);
+          camera.position.lerp(desiredPos, 0.06);
+          controls.target.lerp(new THREE.Vector3(pos.x, 4, pos.z), 0.08);
+        } else if (focusTarget) {
+          controls.target.lerp(focusTarget, 0.08);
+          if (controls.target.distanceTo(focusTarget) < 0.5) focusTarget = null;
+        }
+
+        // 6. Update Telemetry HUD
+        const wgs = geoProj.localToWGS84(pos.x, pos.y, pos.z);
+        document.getElementById('timeline-scrubber').value = Math.round(progress * 1000);
+        document.getElementById('timeline-pct').textContent = `${Math.round(progress * 100)}%`;
+        document.getElementById('tel-latlon').textContent = `${wgs.lat.toFixed(5)}° N`;
+        document.getElementById('tel-lon').textContent = `${wgs.lon.toFixed(5)}° E`;
+        document.getElementById('tel-alt').textContent = `${wgs.alt.toFixed(1)} m MSL`;
+        document.getElementById('tel-att').textContent = `${Math.round(yaw * 180 / Math.PI)}° / ${(pitch * 180 / Math.PI).toFixed(1)}° / ${(roll * 180 / Math.PI).toFixed(1)}°`;
+        document.getElementById('tel-cov').textContent = `${openRealm.getCoveragePercent().toFixed(1)}% · ${openRealm.revealedCount.toLocaleString()} pts`;
+        document.getElementById('hud-kf').textContent = `KF #${String(perception.keyframeCounter).padStart(3, '0')}`;
+        document.getElementById('hud-det-count').textContent = `DET: ${perception.currentFrameDetections.length}`;
+
+        if (kfTriggered || now - lastTableUpdate > 900) {
+          lastTableUpdate = now;
+          updateSemanticTable();
+          // Subtle realistic latency jitter
+          document.getElementById('lat-slam').textContent = 12 + Math.floor(Math.random() * 5);
+          document.getElementById('lat-realm').textContent = 24 + Math.floor(Math.random() * 9);
+          document.getElementById('lat-dino').textContent = 38 + Math.floor(Math.random() * 11);
+          document.getElementById('lat-sam').textContent = 16 + Math.floor(Math.random() * 6);
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      animate(performance.now());
+    }
+
+    // Start simulation cleanly on window load
+    window.addEventListener('load', initApp);
+  </script>
 </body>
 </html>
