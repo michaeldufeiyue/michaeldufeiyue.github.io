@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Offline FAST-LIO2 trajectory, pose and point-cloud replay viewer.">
+  <meta name="theme-color" content="#071426">
+  <title>SLAM Motion Viewer | Researcher Portfolio</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="css/viewer.css">
+</head>
+<body class="slam-page">
+<header class="slam-header">
+  <a class="brand" href="../index.html"><span class="brand-mark">R<span>.</span></span><span class="brand-name">RESEARCH<span> / LAB</span></span></a>
+  <div class="header-center"><span class="live-indicator"></span><span data-i18n="header.title">SLAM 运动可视化平台</span><small>FAST-LIO2 · OFFLINE REPLAY</small></div>
+  <div class="header-actions">
+    <button id="languageButton" class="small-button">EN</button>
+    <a class="back-home" href="../index.html" data-i18n="header.back">返回主页 ↗</a>
+  </div>
+</header>
+
+<main class="slam-layout">
+  <section class="viewer-panel">
+    <div class="viewer-topbar">
+      <div><span class="panel-eyebrow">3D SCENE / ODOM FRAME</span><h1 data-i18n="scene.title">点云地图与运动轨迹</h1></div>
+      <div class="scene-actions">
+        <button id="resetCamera" class="icon-button" title="Reset camera" data-i18n-title="scene.reset">重置视角</button>
+        <label class="toggle"><input type="checkbox" id="followToggle"><span></span><em data-i18n="scene.follow">跟随设备</em></label>
+      </div>
+    </div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="slamCanvas" aria-label="Interactive 3D SLAM playback scene"></canvas>
+      <div class="canvas-overlay top-left"><span class="legend-dot map-dot"></span><span data-i18n="scene.map">累计点云地图</span><span class="legend-dot scan-dot"></span><span data-i18n="scene.scan">当前扫描</span><span class="legend-dot path-dot"></span><span data-i18n="scene.path">运动轨迹</span></div>
+      <div class="canvas-overlay bottom-left" id="sceneStatus">Loading dataset…</div>
+      <div class="axis-widget"><span class="axis-x">X</span><span class="axis-y">Y</span><span class="axis-z">Z</span></div>
+    </div>
+    <div class="scene-footer">
+      <span><b data-i18n="scene.frame">帧</b> <strong id="frameCounter">0 / 0</strong></span>
+      <span><b data-i18n="scene.points">已加载点数</b> <strong id="pointCounter">0</strong></span>
+      <span><b data-i18n="scene.frameId">坐标系</b> <strong id="frameId">odom / map</strong></span>
+      <span class="scene-hint" data-i18n="scene.mouse">鼠标拖动旋转 · 滚轮缩放 · 右键平移</span>
+    </div>
+  </section>
+
+  <aside class="control-column">
+    <section class="control-card dataset-card">
+      <div class="card-heading"><div><span class="panel-eyebrow">DATA SOURCE</span><h2 data-i18n="data.title">数据集</h2></div><span class="status-pill" id="datasetStatus">DEMO</span></div>
+      <select id="datasetSelect" class="dark-select">
+        <option value="data/demo/manifest.json">示例数据（无需 ROS）</option>
+        <option value="data/session/manifest.json">我的 FAST-LIO2 数据</option>
+      </select>
+      <button id="loadDataset" class="action-button" data-i18n="data.load">加载数据集</button>
+      <p class="micro-note" data-i18n="data.note">真实数据：运行 ROS 转换脚本，将结果导出到 slam-viewer/data/session/，然后重新部署网站。</p>
+      <div class="dataset-meta"><span data-i18n="data.algorithm">算法</span><strong id="algorithmValue">FAST-LIO2 (demo)</strong></div>
+      <div class="dataset-meta"><span data-i18n="data.frames">扫描帧数</span><strong id="datasetFrames">—</strong></div>
+      <div class="dataset-meta"><span data-i18n="data.duration">时长</span><strong id="datasetDuration">—</strong></div>
+    </section>
+
+    <section class="control-card">
+      <div class="card-heading"><div><span class="panel-eyebrow">PLAYBACK CONTROL</span><h2 data-i18n="play.title">运动回放</h2></div><span class="play-state" id="playState">PAUSED</span></div>
+      <div class="timeline-label"><span id="currentTime">00:00.00</span><span id="totalTime">00:00.00</span></div>
+      <input type="range" id="timeline" min="0" max="0" value="0" step="1" class="timeline">
+      <div class="transport">
+        <button id="restartButton" class="transport-button" title="Restart">↺</button>
+        <button id="previousButton" class="transport-button" title="Previous frame">|‹</button>
+        <button id="playButton" class="play-button" aria-label="Play">▶</button>
+        <button id="nextButton" class="transport-button" title="Next frame">›|</button>
+        <button id="stopButton" class="transport-button" title="Stop">■</button>
+      </div>
+      <div class="speed-row"><label for="speedSelect" data-i18n="play.speed">播放速度</label><select id="speedSelect" class="speed-select"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></div>
+    </section>
+
+    <section class="control-card">
+      <div class="card-heading"><div><span class="panel-eyebrow">POSE ESTIMATION</span><h2 data-i18n="pose.title">当前位姿</h2></div><span class="pose-chip">XYZ + QUAT</span></div>
+      <div class="telemetry-grid">
+        <div class="telemetry-item"><span>X <small>(m)</small></span><strong id="posX">—</strong></div>
+        <div class="telemetry-item"><span>Y <small>(m)</small></span><strong id="posY">—</strong></div>
+        <div class="telemetry-item"><span>Z <small>(m)</small></span><strong id="posZ">—</strong></div>
+      </div>
+      <div class="attitude-title" data-i18n="pose.attitude">姿态角（ZYX 欧拉角）</div>
+      <div class="attitude-grid">
+        <div><span>ROLL</span><strong id="rollValue">—°</strong></div>
+        <div><span>PITCH</span><strong id="pitchValue">—°</strong></div>
+        <div><span>YAW</span><strong id="yawValue">—°</strong></div>
+      </div>
+      <div class="quaternion-line"><span>Q</span><code id="quaternionValue">—</code></div>
+    </section>
+
+    <section class="control-card layers-card">
+      <div class="card-heading"><div><span class="panel-eyebrow">RENDER LAYERS</span><h2 data-i18n="layers.title">显示图层</h2></div></div>
+      <label class="check-row"><input type="checkbox" id="mapToggle" checked><span class="checkmark"></span><span data-i18n="layers.map">累计点云地图</span></label>
+      <label class="check-row"><input type="checkbox" id="scanToggle" checked><span class="checkmark"></span><span data-i18n="layers.scan">当前帧点云</span></label>
+      <label class="check-row"><input type="checkbox" id="pathToggle" checked><span class="checkmark"></span><span data-i18n="layers.path">完整运动轨迹</span></label>
+      <label class="check-row"><input type="checkbox" id="deviceToggle" checked><span class="checkmark"></span><span data-i18n="layers.device">设备坐标系与方向</span></label>
+    </section>
+  </aside>
+</main>
+<footer class="slam-footer">
+  <span>RESEARCH / LAB · SLAM MOTION VIEWER</span>
+  <span data-i18n="footer.disclaimer">示例数据为模拟数据；真实回放请导入 FAST-LIO2 ROS Bag 转换结果。</span>
+  <a href="../README.md">README ↗</a>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module" src="js/viewer.js"></script>
+</body>
+</html>

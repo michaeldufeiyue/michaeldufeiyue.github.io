@@ -102,3 +102,8 @@ https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pag
 - External CDN libraries and map tiles require internet access and may be unavailable on some networks.
 - Public OSM tiles are subject to the OpenStreetMap tile usage policy; for production traffic, use a suitable tile provider or host your own tiles.
 - This starter is a template. Replace all sample content and links before publishing.
+
+
+## FAST-LIO2 SLAM Motion Viewer
+
+The site now includes an offline SLAM playback page at `slam-viewer/`. Start with the bundled synthetic demo, then follow [`tools/README_SLAM_VIEWER.md`](tools/README_SLAM_VIEWER.md) to export `/Odometry` and `/cloud_registered` from a ROS1 Noetic bag and publish your own replay dataset.
