@@ -223,7 +223,7 @@
     .dsm-legend { bottom: 12px; left: 12px; padding: 7px 9px; width: 205px; }
     .dsm-bar {
       height: 9px; border-radius: 4px; margin: 4px 0 3px;
-      background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 25%, #22c55e 50%, #eab308 75%, #ef4444 92%, #fafaf9 100%);
+      background: linear-gradient(90deg, #183a8a 0%, #0e7490 15%, #14b8a6 30%, #22c55e 48%, #eab308 68%, #f97316 84%, #ef4444 94%, #ffffff 100%);
     }
     .dsm-ticks { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 9.5px; color: var(--text-dim); }
 
@@ -257,24 +257,41 @@
     .swipe-divider.show { display: block; }
     .swipe-handle {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      width: 32px; height: 32px; border-radius: 50%;
-      background: #0f172a; border: 2px solid #38bdf8; color: #38bdf8;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 13px; cursor: ew-resize; pointer-events: auto;
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #0ea5e9; border: 2px solid #fff; color: #fff;
+      font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      cursor: ew-resize; pointer-events: auto;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
     }
     .swipe-tag {
-      position: absolute; top: 54px; padding: 3px 8px; border-radius: 6px;
-      background: rgba(15, 23, 42, 0.86); border: 1px solid var(--border);
-      font-size: 10.5px; font-weight: 700; z-index: 14; display: none; pointer-events: none;
+      position: absolute; top: 54px; z-index: 15; display: none;
+      padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700;
+      background: var(--bg-glass); border: 1px solid var(--border);
+      pointer-events: none;
     }
     .swipe-tag.show { display: block; }
 
-    /* 右侧实时下视相机 */
+    /* 右侧实时下视相机与同步 DSM 双视窗 */
+    .nadir-dual {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    }
     .nadir-wrap {
       position: relative; width: 100%; border-radius: 7px; overflow: hidden;
       border: 1px solid rgba(6, 182, 212, 0.45); background: #020617;
     }
-    #nadir-canvas { width: 100%; height: auto; display: block; aspect-ratio: 4 / 3; }
+    .nadir-wrap.dsm-box {
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+    .nadir-subcap {
+      position: absolute; top: 4px; left: 5px; z-index: 2;
+      padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 700;
+      font-family: var(--font-mono); background: rgba(7, 11, 20, 0.82); color: #67e8f9;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .nadir-wrap.dsm-box .nadir-subcap {
+      color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45);
+    }
+    #nadir-canvas, #nadir-dsm-canvas { width: 100%; height: auto; display: block; aspect-ratio: 4 / 3; }
 
     /* 类别过滤芯片 */
     .chip-wrap { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
@@ -325,6 +342,7 @@
       padding: 7px 14px; border-radius: 8px; font-size: 11px; font-weight: 600;
       background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(56, 189, 248, 0.55);
       color: #e0f2fe; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      transition: opacity 0.25s;
     }
 
     /* =====================================================================
@@ -420,7 +438,7 @@
           <div class="brand-logo">✈</div>
           <div>
             <div class="brand-title">AeroGeoSem Earth-Sim <span class="badge badge-cyan">60%旁向重叠 · 卫星CV融合</span></div>
-            <div class="brand-sub">郑州市郑东新区 · 实时正射拼接 / DSM / 真实建筑提取</div>
+            <div class="brand-sub">郑州市郑东新区 · 实时正射拼接 / DSM / 真实建筑与道路提取</div>
           </div>
         </div>
 
@@ -433,6 +451,11 @@
         <input id="inp-lat" type="number" step="0.0001" value="34.7735" title="WGS84 纬度" />
         <input id="inp-lon" type="number" step="0.0001" value="113.7220" title="WGS84 经度" />
         <button id="btn-load-zone" class="btn btn-cyan">🌍 加载测区</button>
+        <input id="inp-hf-file" type="file" accept=".json" style="display:none;" />
+        <button id="btn-import-hf" class="btn btn-emerald" title="导入 Python + Hugging Face 生成的 zhengdong_hf_pack.json">🤖 导入HF包</button>
+        <button id="btn-call-hf" class="btn" style="border-color:rgba(168,85,247,0.65); color:#d8b4fe;" title="向全栈后端提交当前测区的 Hugging Face 大模型推理任务">⚡ 后端HF推理</button>
+        <button id="btn-open-studio" class="btn" style="border-color:rgba(56,189,248,0.55); color:#7dd3fc;" title="打开全栈工程控制台（上传真实航片 / 历史成果 / 静态导出）">🛠 工程台</button>
+        <span id="backend-status-pill" class="badge badge-amber" title="后端全栈服务连接状态">⏳ 检测后端...</span>
       </div>
 
       <div class="topbar-group">
@@ -524,7 +547,7 @@
             <div class="tel-item"><div class="tel-k">已曝光像片数</div><div id="tel-exp" class="tel-v" style="color:var(--amber);">0 / 0</div></div>
             <div class="tel-item"><div class="tel-k">重叠区特征点</div><div id="tel-tie" class="tel-v" style="color:#6ee7b7;">0 pts</div></div>
             <div class="tel-item"><div class="tel-k">正射拼接覆盖</div><div id="tel-cov" class="tel-v">0.0%</div></div>
-            <div class="tel-item"><div class="tel-k">建筑提取引擎</div><div id="tel-engine" class="tel-v" style="color:#d8b4fe;">OSM+CV</div></div>
+            <div class="tel-item"><div class="tel-k">提取引擎统计</div><div id="tel-engine" class="tel-v" style="color:#d8b4fe;">OSM+CV</div></div>
           </div>
         </div>
 
@@ -540,6 +563,7 @@
             <label class="chk-chip"><input type="checkbox" id="chk-mask" checked />地物分割掩码</label>
             <label class="chk-chip"><input type="checkbox" id="chk-bbox" checked />角标识别框</label>
             <label class="chk-chip"><input type="checkbox" id="chk-contour" checked />DSM等高线</label>
+            <label class="chk-chip"><input type="checkbox" id="chk-dsm-mix" />DSM高程叠加</label>
             <label class="chk-chip"><input type="checkbox" id="chk-blind" />未飞区盲扫灰底</label>
           </div>
         </div>
@@ -566,7 +590,7 @@
 
         <!-- 视图模式切换 -->
         <div class="float-panel mode-switcher">
-          <button class="mode-btn active" data-mode="dom_seg">正射拼接 + 真实建筑分割</button>
+          <button class="mode-btn active" data-mode="dom_seg">正射拼接 + 地物分割</button>
           <button class="mode-btn" data-mode="dom">纯正射影像 (DOM)</button>
           <button class="mode-btn" data-mode="dsm">实时 DSM 高程</button>
           <button class="mode-btn" data-mode="swipe">DOM / DSM 卷帘对比</button>
@@ -594,7 +618,7 @@
 
         <!-- 完成横幅 -->
         <div id="complete-banner" class="complete-banner">
-          <span>✅ 60%旁向重叠航飞与真实建筑识别已完成 — 立即查看数据分析并导出 PDF</span>
+          <span>✅ 60%旁向重叠航飞与真实地物识别已完成 — 立即查看数据分析并导出 PDF</span>
           <button id="btn-banner-report" class="btn" style="background:#0f172a; color:#fff; border-color:#0f172a;">打开报告</button>
         </div>
 
@@ -637,11 +661,18 @@
       <aside class="right-sidebar">
         <div class="panel-sec">
           <div class="sec-head">
-            <span><span class="dot" style="background:#ef4444;"></span>机载实时下视原始影像 (4:3 NADIR)</span>
+            <span><span class="dot" style="background:#ef4444;"></span>机载下视影像 &amp; 实时 DSM 视窗</span>
             <span id="lbl-strip" class="badge badge-cyan">航带 #1</span>
           </div>
-          <div class="nadir-wrap">
-            <canvas id="nadir-canvas" width="280" height="210"></canvas>
+          <div class="nadir-dual">
+            <div class="nadir-wrap">
+              <span class="nadir-subcap">RGB 下视影像</span>
+              <canvas id="nadir-canvas" width="220" height="165"></canvas>
+            </div>
+            <div class="nadir-wrap dsm-box">
+              <span class="nadir-subcap">实时 DSM 高程</span>
+              <canvas id="nadir-dsm-canvas" width="220" height="165"></canvas>
+            </div>
           </div>
         </div>
 
@@ -705,8 +736,72 @@
         <div class="prog-bg"><div id="p-dem" class="prog-fill"></div></div>
       </div>
       <div>
-        <div style="display:flex; justify-content:space-between; font-size:11px;"><span>3. 双引擎融合 (OSM屋顶Sobel吸附 + 卫星像素CV建筑提取)</span><span id="p-osm-t">0%</span></div>
+        <div style="display:flex; justify-content:space-between; font-size:11px;"><span>3. 双引擎融合 / Hugging Face 大模型语义与实例分割</span><span id="p-osm-t">0%</span></div>
         <div class="prog-bg"><div id="p-osm" class="prog-fill"></div></div>
+      </div>
+      <div id="load-stage-msg" style="margin-top:10px; font-size:11px; color:#94a3b8; font-family:var(--font-mono); min-height:16px;">
+        准备加载地理数据...
+      </div>
+    </div>
+  </div>
+
+  <!-- 全栈工程控制台模态框（后端配置 / 上传实拍航片 / 历史成果库 / 静态打包） -->
+  <div id="studio-modal" style="position:fixed; inset:0; z-index:95; background:rgba(2,6,23,0.82); backdrop-filter:blur(8px); display:none; align-items:center; justify-content:center;">
+    <div style="width:680px; max-width:94vw; max-height:88vh; overflow-y:auto; background:#0f172a; border:1px solid var(--border); border-radius:12px; padding:18px 20px; box-shadow:0 20px 50px rgba(0,0,0,0.65);">
+      <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:14px;">
+        <div>
+          <div style="font-size:15px; font-weight:700; color:#fff;">🛠 AeroGeoSem 全栈工程控制台 (FastAPI + Hugging Face)</div>
+          <div id="studio-conn-info" style="font-size:11px; color:var(--cyan-hi); font-family:var(--font-mono); margin-top:2px;">正在检测后端服务...</div>
+        </div>
+        <button id="btn-close-studio" class="btn">✕ 关闭</button>
+      </div>
+
+      <!-- 1. 后端地址与模型组合 -->
+      <div class="panel-sec" style="margin-bottom:12px;">
+        <div class="sec-head"><span>1. 后端推理引擎与模型组合配置</span><button id="btn-ping-backend" class="btn btn-cyan" style="padding:2px 8px;">🔄 重新检测</button></div>
+        <div class="ctrl-row">
+          <span class="ctrl-lbl">后端 API 地址</span>
+          <input id="inp-api-base" type="text" value="http://127.0.0.1:8008" style="flex:1; font-family:var(--font-mono);" />
+        </div>
+        <div class="ctrl-row">
+          <span class="ctrl-lbl">HF 模型组合</span>
+          <select id="sel-hf-mode" style="flex:1;">
+            <option value="all">完整高精度 (GroundingDINO + SAM + SegFormer)</option>
+            <option value="fast">快速全覆盖 (SegFormer 语义分割 + 屋顶吸附)</option>
+            <option value="dino_sam">纯实例分割 (SAHI GroundingDINO + SAM)</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <label class="chk-chip"><input type="checkbox" id="chk-hf-osm" checked />融合服务端 OSM 路网与建筑先验（强推荐，城市道路与楼宇最精准）</label>
+          <button id="btn-studio-run-infer" class="btn btn-emerald">⚡ 立即对当前测区跑推理</button>
+        </div>
+      </div>
+
+      <!-- 2. 上传本地真实无人机正射图 -->
+      <div class="panel-sec" style="margin-bottom:12px;">
+        <div class="sec-head"><span>2. 上传真实无人机正射航片 (直接运行 HF 分割与 DSM 构建)</span></div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="inp-uav-upload" type="file" accept=".jpg,.jpeg,.png,.tif,.tiff,.webp" style="flex:1; font-size:11px; color:#cbd5e1;" />
+          <input id="inp-uav-name" type="text" value="实拍无人机正射航片" placeholder="测区名称" style="width:165px;" />
+          <button id="btn-uav-upload-run" class="btn btn-cyan">📤 上传并推理</button>
+        </div>
+        <div style="font-size:10px; color:var(--text-dim); margin-top:5px;">
+          提示：上传的正射图将绑定当前顶部经纬度作为中心坐标，自动缩放至 1280×1280 并通过 Hugging Face 大模型提取建筑、道路与水体。
+        </div>
+      </div>
+
+      <!-- 3. 后端历史成果库与静态部署导出 -->
+      <div class="panel-sec">
+        <div class="sec-head">
+          <span>3. 后端缓存成果库 (./data/packs/)</span>
+          <div style="display:flex; gap:6px;">
+            <button id="btn-refresh-history" class="btn" style="padding:2px 8px;">刷新列表</button>
+            <button id="btn-export-static" class="btn btn-primary-pdf" style="padding:2px 9px;">📦 一键打包 github.io 静态版</button>
+          </div>
+        </div>
+        <div id="studio-history-list" style="max-height:200px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; font-size:11px;">
+          <div style="color:var(--text-dim); text-align:center; padding:12px;">尚未连接后端或暂无历史成果</div>
+        </div>
       </div>
     </div>
   </div>
@@ -732,7 +827,7 @@
         <div class="rpt-header">
           <div>
             <div class="rpt-title">郑州市郑东新区无人机实时正射拼接与地物语义识别分析报告</div>
-            <div class="rpt-subtitle">AeroGeoSem Earth-Sim · 60%旁向重叠航测 / 双引擎卫星建筑提取 / DSM高程分析</div>
+            <div class="rpt-subtitle">AeroGeoSem Earth-Sim · 60%旁向重叠航测 / 双引擎卫星建筑与道路提取 / DSM高程分析</div>
           </div>
           <div style="text-align:right; font-family:var(--font-mono); font-size:10px; color:#475569;">
             <div id="rpt-mission-id">MISSION: ZZ-ZDXQ-001</div>
@@ -743,7 +838,7 @@
         <div class="rpt-meta-grid">
           <div class="rpt-meta-item"><span>作业测区</span><strong id="rpt-zone-name">--</strong></div>
           <div class="rpt-meta-item"><span>WGS84 地理范围</span><strong id="rpt-bbox">--</strong></div>
-          <div class="rpt-meta-item"><span>航高 / 理论 GSD</span><strong id="rpt-flight-param">--</strong></div>
+          <div class="rpt-meta-item"><span>航高 / 航速 / 理论 GSD</span><strong id="rpt-flight-param">--</strong></div>
           <div class="rpt-meta-item"><span>航测重叠度设置</span><strong id="rpt-overlap-param">旁向 60% / 航向 75%</strong></div>
           <div class="rpt-meta-item"><span>总曝光像片数与航线间距</span><strong id="rpt-exp-param">--</strong></div>
           <div class="rpt-meta-item"><span>地物提取引擎构成</span><strong id="rpt-engine-stat">--</strong></div>
@@ -761,7 +856,7 @@
         <div class="rpt-img-grid-2">
           <div class="rpt-img-card">
             <img id="rpt-img-seg" alt="DOM + 地物语义分割图" />
-            <div class="rpt-img-cap">(a) 无人机实时正射拼接影像 (DOM) + 真实建筑分割</div>
+            <div class="rpt-img-cap">(a) 无人机实时正射拼接影像 (DOM) + 真实建筑与道路分割</div>
           </div>
           <div class="rpt-img-card">
             <img id="rpt-img-dsm" alt="数字表面模型 DSM" />
@@ -769,10 +864,10 @@
           </div>
         </div>
 
-        <div class="rpt-sec-title">二、航测重叠度与双引擎建筑提取技术说明</div>
+        <div class="rpt-sec-title">二、航测重叠度与双引擎建筑/道路提取技术说明</div>
         <div class="rpt-analysis-box">
-          <p><strong>1. 60% 旁向重叠与 75% 航向重叠质量保障：</strong>本任务严格按照 4:3 航测相机地面幅宽计算航线间距 $S_{\text{side}} = 0.40 W$ 与曝光基线 $S_{\text{front}} = 0.25 L$，在相邻航带 60% 重叠区内提取高密度同名特征连接点（Tie Points）并进行羽化拼接，保证测区主体达到 4x 以上多视立体覆盖。</p>
-          <p><strong>2. 零偏移卫星真实建筑双引擎提取：</strong>系统在 Web Mercator 亚像素级坐标系下，将 OSM 矢量经 Sobel 屋顶梯度边缘吸附对齐，并与直接基于 Esri 卫星 RGB 像素的遥感 CV 分割引擎（屋顶光谱 + 梯度密度 + 阴影邻接高度估算）融合去重，确保所绘轮廓严格贴合卫星底图真实屋顶。</p>
+          <p><strong>1. 60% 旁向重叠与 75% 航向重叠质量保障：</strong>本任务严格按照 4:3 航测相机地面幅宽计算航线间距 S_side = 0.40W 与曝光基线 S_front = 0.25L，在相邻航带 60% 重叠区内提取高密度同名特征连接点（Tie Points）并完成无缝拼接，保证测区主体达到 4x 以上多视立体覆盖。</p>
+          <p><strong>2. 零偏移双引擎真实地物提取：</strong>系统在 Web Mercator 亚像素级坐标系下，将 OSM 建筑矢量经 Sobel 屋顶梯度边缘吸附对齐、对跨边界长道路执行 Liang-Barsky 裁剪与分段切片，并与直接基于 Esri 卫星 RGB 像素的遥感 CV 分割引擎（屋顶光谱 + 阴影高度估算 + 24×24 PCA 主轴道路带提取）融合去重，确保轮廓严格贴合真实底图。</p>
         </div>
 
         <div class="rpt-footer">
@@ -885,6 +980,18 @@
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     }
 
+    function pointInPolygon(px, py, poly) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i].x, yi = poly[i].y;
+        const xj = poly[j].x, yj = poly[j].y;
+        const intersect = ((yi > py) !== (yj > py)) &&
+          (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-9) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
     /* =========================================================================
      * 2. 亚像素级 Web Mercator 地理引擎 (0 像素投影偏移)
      * ========================================================================= */
@@ -918,16 +1025,20 @@
       static lonToWorldPx(lon, z) {
         return ((lon + 180) / 360) * 256 * Math.pow(2, z);
       }
+
       static latToWorldPx(lat, z) {
-        const s = Math.sin(lat * Math.PI / 180);
+        const clamped = Math.max(-85.05112878, Math.min(85.05112878, lat));
+        const s = Math.sin(clamped * Math.PI / 180);
         const y = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
         return y * 256 * Math.pow(2, z);
       }
-      static worldPxToLon(wx, z) {
-        return (wx / (256 * Math.pow(2, z))) * 360 - 180;
+
+      static worldPxToLon(px, z) {
+        return (px / (256 * Math.pow(2, z))) * 360 - 180;
       }
-      static worldPxToLat(wy, z) {
-        const n = Math.PI - (2 * Math.PI * wy) / (256 * Math.pow(2, z));
+
+      static worldPxToLat(py, z) {
+        const n = Math.PI - (2 * Math.PI * py) / (256 * Math.pow(2, z));
         return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
       }
 
@@ -945,104 +1056,127 @@
         };
       }
 
-      polygonAreaM2(pts) {
-        if (!pts || pts.length < 3) return 0;
-        let area = 0;
-        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-          area += (pts[j].x + pts[i].x) * (pts[j].y - pts[i].y);
+      polygonAreaM2(poly) {
+        if (!poly || poly.length < 3) return 0;
+        let areaPx = 0;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          areaPx += (poly[j].x + poly[i].x) * (poly[j].y - poly[i].y);
         }
-        return Math.abs(area * 0.5) * this.metersPerPx * this.metersPerPx;
+        return Math.abs(areaPx * 0.5) * this.metersPerPx * this.metersPerPx;
       }
     }
 
     /* =========================================================================
-     * 3. 卫星像素级遥感视觉分割 CV 引擎 (直接从 Esri RGB 抠出真实建筑/水体/绿地)
+     * 3. 卫星像素级遥感 CV 分割与屋顶 Sobel 吸附引擎
      * ========================================================================= */
     class SatelliteCVExtractor {
       constructor(orthoCanvas, geo) {
-        this.orthoCanvas = orthoCanvas;
         this.geo = geo;
         this.W = GRID_RES;
         this.H = GRID_RES;
-        this.scaleToCanvas = CANVAS_SIZE / GRID_RES; // 4.0
+        this.scaleToCanvas = CANVAS_SIZE / GRID_RES;
+        this.canReadPixels = false;
+
+        this.rgba = new Uint8ClampedArray(this.W * this.H * 4);
         this.lum = new Float32Array(this.W * this.H);
         this.grad = new Float32Array(this.W * this.H);
         this.shadowMask = new Uint8Array(this.W * this.H);
-        this.canReadPixels = false;
-        this.prepareImageBuffers();
-      }
 
-      prepareImageBuffers() {
+        // 将 1280x1280 正射卫星底图降采样至 320x320 进行快速像素光谱与 Sobel 梯度分析
         try {
-          const c = document.createElement('canvas');
-          c.width = this.W; c.height = this.H;
-          const ctx = c.getContext('2d', { willReadFrequently: true });
-          ctx.drawImage(this.orthoCanvas, 0, 0, this.W, this.H);
-          this.rgba = ctx.getImageData(0, 0, this.W, this.H).data;
+          const tmp = document.createElement('canvas');
+          tmp.width = this.W;
+          tmp.height = this.H;
+          const tCtx = tmp.getContext('2d', { willReadFrequently: true });
+          tCtx.drawImage(orthoCanvas, 0, 0, this.W, this.H);
+          const data = tCtx.getImageData(0, 0, this.W, this.H).data;
+          this.rgba.set(data);
           this.canReadPixels = true;
-
-          // 计算亮度与阴影掩码
-          for (let i = 0; i < this.W * this.H; i++) {
-            const p = i * 4;
-            const r = this.rgba[p], g = this.rgba[p + 1], b = this.rgba[p + 2];
-            const l = 0.299 * r + 0.587 * g + 0.114 * b;
-            this.lum[i] = l;
-            if (l < 56 && Math.max(r, g, b) - Math.min(r, g, b) < 34) {
-              this.shadowMask[i] = 1;
-            }
-          }
-
-          // 计算 3x3 Sobel 边缘梯度强度
-          for (let y = 1; y < this.H - 1; y++) {
-            for (let x = 1; x < this.W - 1; x++) {
-              const i = y * this.W + x;
-              const gx = -this.lum[i - this.W - 1] + this.lum[i - this.W + 1]
-                       - 2 * this.lum[i - 1] + 2 * this.lum[i + 1]
-                       - this.lum[i + this.W - 1] + this.lum[i + this.W + 1];
-              const gy = -this.lum[i - this.W - 1] - 2 * this.lum[i - this.W] - this.lum[i - this.W + 1]
-                       + this.lum[i + this.W - 1] + 2 * this.lum[i + this.W] + this.lum[i + this.W + 1];
-              this.grad[i] = Math.hypot(gx, gy);
-            }
-          }
+          this.computeLumAndSobel();
         } catch (_) {
           this.canReadPixels = false;
         }
       }
 
-      /** 引擎 A 辅助：对 OSM 真实建筑多边形做 ±5px Sobel 屋顶边缘微调吸附 */
-      snapPolygonToRooftop(polygon) {
-        if (!this.canReadPixels || polygon.length < 3) return polygon;
-        let bestDx = 0, bestDy = 0, bestScore = -1e9;
-        const inv = 1 / this.scaleToCanvas;
+      computeLumAndSobel() {
+        const W = this.W, H = this.H;
+        for (let i = 0; i < W * H; i++) {
+          const p = i * 4;
+          const r = this.rgba[p], g = this.rgba[p + 1], b = this.rgba[p + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const sat = Math.max(r, g, b) - Math.min(r, g, b);
+          this.lum[i] = lum;
+          // 建筑阴影：低亮度、低饱和
+          if (lum < 52 && sat < 26) this.shadowMask[i] = 1;
+        }
 
+        // Sobel 3x3 边缘梯度幅值
+        for (let y = 1; y < H - 1; y++) {
+          for (let x = 1; x < W - 1; x++) {
+            const tl = this.lum[(y - 1) * W + (x - 1)];
+            const tc = this.lum[(y - 1) * W + x];
+            const tr = this.lum[(y - 1) * W + (x + 1)];
+            const ml = this.lum[y * W + (x - 1)];
+            const mr = this.lum[y * W + (x + 1)];
+            const bl = this.lum[(y + 1) * W + (x - 1)];
+            const bc = this.lum[(y + 1) * W + x];
+            const br = this.lum[(y + 1) * W + (x + 1)];
+            const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+            const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+            this.grad[y * W + x] = Math.hypot(gx, gy) * 0.25;
+          }
+        }
+      }
+
+      /** 引擎 A 增强：对 OSM 建筑多边形在 ±5px 范围内沿 Sobel 梯度能量最大处做屋顶视觉吸附 */
+      snapPolygonToRooftop(pts) {
+        if (!this.canReadPixels || !pts || pts.length < 3) return pts;
+        const W = this.W, H = this.H, invS = 1 / this.scaleToCanvas;
+
+        // 沿多边形边均匀采点
+        const samples = [];
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i], b = pts[(i + 1) % pts.length];
+          samples.push(a);
+          samples.push({ x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 });
+        }
+
+        let bestDx = 0, bestDy = 0, bestScore = -1;
         for (let dy = -5; dy <= 5; dy += 2) {
           for (let dx = -5; dx <= 5; dx += 2) {
             let score = 0;
-            for (let i = 0; i < polygon.length; i++) {
-              const p0 = polygon[i], p1 = polygon[(i + 1) % polygon.length];
-              const mx = Math.round(((p0.x + p1.x) * 0.5 + dx) * inv);
-              const my = Math.round(((p0.y + p1.y) * 0.5 + dy) * inv);
-              if (mx > 1 && mx < this.W - 1 && my > 1 && my < this.H - 1) {
-                score += this.grad[my * this.W + mx];
+            for (const p of samples) {
+              const gx = Math.round((p.x + dx) * invS);
+              const gy = Math.round((p.y + dy) * invS);
+              if (gx >= 1 && gx < W - 1 && gy >= 1 && gy < H - 1) {
+                score += this.grad[gy * W + gx];
               }
             }
-            if (score > bestScore) { bestScore = score; bestDx = dx; bestDy = dy; }
+            // 对零偏移给予轻微先验偏好，避免无边缘处乱漂
+            if (dx === 0 && dy === 0) score *= 1.04;
+            if (score > bestScore) {
+              bestScore = score;
+              bestDx = dx;
+              bestDy = dy;
+            }
           }
         }
-        if (bestDx === 0 && bestDy === 0) return polygon;
-        return polygon.map(p => ({ x: p.x + bestDx, y: p.y + bestDy }));
+        if (bestDx === 0 && bestDy === 0) return pts;
+        return pts.map(p => ({ x: p.x + bestDx, y: p.y + bestDy }));
       }
 
-      /** 引擎 B：直接从卫星底图 RGB 像素提取真实水体、绿地与建筑物轮廓 */
+      /** 引擎 B：直接从卫星底图 RGB 像素提取真实水体、绿地、城市道路与建筑物轮廓 */
       extractAll(existingFeatures) {
-        if (!this.canReadPixels) return [];
+        if (!this.canReadPixels) return { features: [], roadCenterlines: [] };
         const results = [];
+        const roadCenterlines = [];
         const W = this.W, H = this.H;
         const waterMask = new Uint8Array(W * H);
         const vegMask = new Uint8Array(W * H);
         const bldMask = new Uint8Array(W * H);
+        const roadMask = new Uint8Array(W * H);
 
-        // 1. 像素级光谱分类 (水体 / 植被 / 人工建筑屋顶)
+        // 1. 像素级光谱分类 (水体 / 植被 / 建筑屋顶 / 城市沥青道路)
         for (let y = 1; y < H - 1; y++) {
           for (let x = 1; x < W - 1; x++) {
             const i = y * W + x;
@@ -1060,32 +1194,42 @@
             else if (exG > 14 && g > r + 4 && g > b + 2 && lum > 25 && lum < 165) {
               vegMask[i] = 1;
             }
-            // 建筑屋顶：亮灰/白水泥屋顶、蓝/红彩钢瓦，排除低梯度暗区
+            // 建筑屋顶：亮灰/白水泥屋顶、蓝/红彩钢瓦，或高梯度结构体
             else if (
-              (lum > 132 && sat < 42) ||
-              (lum > 102 && sat < 28 && this.grad[i] > 28) ||
+              (lum > 142 && sat < 42) ||
+              (lum > 112 && sat < 28 && this.grad[i] > 34) ||
               (r > 125 && r > g + 22 && r > b + 22 && lum > 85) ||
               (b > 118 && b > r + 24 && lum > 85)
             ) {
               bldMask[i] = 1;
             }
+            // 城市沥青/水泥路面：低饱和中性灰、中等亮度、表面平滑
+            else if (lum >= 54 && lum <= 136 && sat <= 24 && exG < 10 && this.grad[i] < 44) {
+              roadMask[i] = 1;
+            }
           }
         }
 
-        // 形态学闭运算去噪
+        // 形态学闭运算与开运算去噪
         const cleanWater = this.morphClose(waterMask);
         const cleanVeg = this.morphClose(vegMask);
         const cleanBld = this.morphOpen(this.morphClose(bldMask));
+        const cleanRoad = this.morphOpen(this.morphClose(roadMask));
 
-        // 已有 OSM 要素占用网格，用于去重补全
+        // 已有 OSM 要素占用网格，用于去重补全（道路单独记录，避免路网被大型绿地误遮）
         const occupied = new Uint8Array(W * H);
+        const roadOccupied = new Uint8Array(W * H);
         for (const f of existingFeatures) {
           const x0 = Math.max(0, Math.floor(f.minX / this.scaleToCanvas));
           const x1 = Math.min(W - 1, Math.ceil(f.maxX / this.scaleToCanvas));
           const y0 = Math.max(0, Math.floor(f.minY / this.scaleToCanvas));
           const y1 = Math.min(H - 1, Math.ceil(f.maxY / this.scaleToCanvas));
           for (let y = y0; y <= y1; y++) {
-            for (let x = x0; x <= x1; x++) occupied[y * W + x] = 1;
+            for (let x = x0; x <= x1; x++) {
+              const idx = y * W + x;
+              occupied[idx] = 1;
+              if (f.category === 'road') roadOccupied[idx] = 1;
+            }
           }
         }
 
@@ -1095,7 +1239,7 @@
           if (this.overlapRatio(comp.pixels, occupied) > 0.45) continue;
           const poly = this.traceAndSimplify(cleanWater, comp, 2.2, false);
           if (poly.length >= 4) {
-            results.push({ id: `CV_WT_${String(cvId++).padStart(2, '0')}`, category: 'water', name: '卫星水体水域', polygon: poly, relHeight: -1.5, source: '卫星像素CV提取' });
+            results.push({ id: `CV_WT_${String(cvId++).padStart(2, '0')}`, category: 'water', name: '卫星水体水域', polygon: poly, relHeight: -1.8, source: '卫星像素CV提取' });
           }
         }
 
@@ -1108,12 +1252,19 @@
           }
         }
 
-        // 4. 提取真实建筑物多边形（带边缘密度 + 阴影邻接验证 + 高度估算）
+        // 4. 提取真实城市道路（基于局部网格 PCA 主轴带状拟合）
+        const roadRes = this.extractRoadRibbons(cleanRoad, cleanBld, cleanWater, roadOccupied, cvId);
+        for (const rf of roadRes.features) {
+          results.push(rf);
+          cvId++;
+        }
+        roadCenterlines.push(...roadRes.centerlines);
+
+        // 5. 提取真实建筑物多边形（带边缘密度 + 阴影邻接验证 + 高度估算）
         const bldComps = this.findComponents(cleanBld, 14, 1800);
         for (const comp of bldComps) {
           if (this.overlapRatio(comp.pixels, occupied) > 0.35) continue;
 
-          // 验证建筑边缘梯度密度（过滤平坦广场/宽路）
           let edgeSum = 0;
           for (const idx of comp.pixels) edgeSum += this.grad[idx];
           const avgGrad = edgeSum / comp.pixels.length;
@@ -1123,7 +1274,7 @@
           const aspect = Math.max(bboxW, bboxH) / Math.max(1, Math.min(bboxW, bboxH));
           if (avgGrad < 22 || fillRatio < 0.32 || aspect > 6.5) continue;
 
-          // 阴影邻接验证与建筑高度估算（向北/西北方向搜索连续阴影像素长度）
+          // 向北/西北方向搜索连续阴影像素估算高度
           let shadowLen = 0;
           for (let s = 1; s <= 14; s++) {
             const sx = Math.max(0, Math.round(comp.cx - s * 0.55));
@@ -1143,9 +1294,101 @@
               source: '卫星像素CV提取',
             });
           }
-          if (results.length >= 90) break;
+          if (results.length >= 130) break;
         }
-        return results;
+        return { features: results, roadCenterlines };
+      }
+
+      /** 对卫星道路像素掩码执行 24x24 局部窗口 PCA 主轴拟合，输出贴合路面的分段道路带 */
+      extractRoadRibbons(roadMask, bldMask, waterMask, roadOccupied, startId) {
+        const W = this.W, H = this.H, s = this.scaleToCanvas;
+        const block = 24;
+        const features = [];
+        const centerlines = [];
+        let idIdx = startId;
+
+        for (let by = 4; by < H - 4; by += block) {
+          for (let bx = 4; bx < W - 4; bx += block) {
+            const pts = [];
+            let occCnt = 0;
+            const xEnd = Math.min(W - 2, bx + block);
+            const yEnd = Math.min(H - 2, by + block);
+
+            for (let y = by; y < yEnd; y++) {
+              for (let x = bx; x < xEnd; x++) {
+                const idx = y * W + x;
+                if (roadMask[idx] && !bldMask[idx] && !waterMask[idx]) {
+                  pts.push({ x, y });
+                  if (roadOccupied[idx]) occCnt++;
+                }
+              }
+            }
+            if (pts.length < 18 || occCnt / pts.length > 0.35) continue;
+
+            // 1. 计算局部质心与 2x2 协方差矩阵
+            let mx = 0, my = 0;
+            for (const p of pts) { mx += p.x; my += p.y; }
+            mx /= pts.length; my /= pts.length;
+
+            let cxx = 0, cyy = 0, cxy = 0;
+            for (const p of pts) {
+              const dx = p.x - mx, dy = p.y - my;
+              cxx += dx * dx; cyy += dy * dy; cxy += dx * dy;
+            }
+            cxx /= pts.length; cyy /= pts.length; cxy /= pts.length;
+
+            const tr = cxx + cyy;
+            const diff = Math.hypot(cxx - cyy, 2 * cxy);
+            const lam1 = (tr + diff) * 0.5;
+            const lam2 = Math.max(0.05, (tr - diff) * 0.5);
+            const elong = Math.sqrt(lam1 / lam2);
+            if (elong < 1.38) continue;
+
+            // 2. 沿主轴与法向投影计算准确路长与路宽
+            const ang = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
+            const ca = Math.cos(ang), sa = Math.sin(ang);
+            let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+            for (const p of pts) {
+              const dx = p.x - mx, dy = p.y - my;
+              const u = dx * ca + dy * sa;
+              const v = -dx * sa + dy * ca;
+              if (u < minU) minU = u; if (u > maxU) maxU = u;
+              if (v < minV) minV = v; if (v > maxV) maxV = v;
+            }
+
+            const len = maxU - minU;
+            const rawWid = maxV - minV;
+            const wid = Math.min(9.5, Math.max(2.6, rawWid * 0.72));
+            if (len < 9 || len / wid < 1.4) continue;
+
+            const uMid = (minU + maxU) * 0.5;
+            const vMid = (minV + maxV) * 0.5;
+            const cx = mx + uMid * ca - vMid * sa;
+            const cy = my + uMid * sa + vMid * ca;
+            const hl = len * 0.5, hw = wid * 0.5;
+
+            const poly = [
+              { x: (cx - hl * ca + hw * sa) * s, y: (cy - hl * sa - hw * ca) * s },
+              { x: (cx + hl * ca + hw * sa) * s, y: (cy + hl * sa - hw * ca) * s },
+              { x: (cx + hl * ca - hw * sa) * s, y: (cy + hl * sa + hw * ca) * s },
+              { x: (cx - hl * ca - hw * sa) * s, y: (cy - hl * sa + hw * ca) * s },
+            ];
+            features.push({
+              id: `CV_RD_${String(idIdx++).padStart(2, '0')}`,
+              category: 'road',
+              name: `卫星提取道路 #${features.length + 1}`,
+              polygon: poly,
+              relHeight: -0.35,
+              source: '卫星像素CV提取',
+            });
+            centerlines.push([
+              { x: (cx - hl * ca) * s, y: (cy - hl * sa) * s },
+              { x: (cx + hl * ca) * s, y: (cy + hl * sa) * s },
+            ]);
+            if (features.length >= 42) return { features, centerlines };
+          }
+        }
+        return { features, centerlines };
       }
 
       morphClose(src) { return this.erode(this.dilate(src)); }
@@ -1217,10 +1460,8 @@
         return hit / Math.max(1, pixels.length);
       }
 
-      /** 边界追踪 + 凸包/Douglas-Peucker 简化与建筑轮廓规则化 */
       traceAndSimplify(mask, comp, eps, regularize) {
         const W = this.W;
-        // 提取该连通域边界点
         const border = [];
         for (const idx of comp.pixels) {
           const x = idx % W, y = (idx / W) | 0;
@@ -1230,13 +1471,11 @@
         }
         if (border.length < 4) return [];
 
-        // 按极角/凸包提取有序外轮廓，再做 Douglas-Peucker 简化
         const hull = this.convexHull(border);
         const simp = this.douglasPeucker(hull, eps);
         const s = this.scaleToCanvas;
 
         if (regularize && simp.length > 6) {
-          // 对细碎建筑边缘使用简化多边形，保持紧凑锐利
           return this.douglasPeucker(simp, eps * 1.4).map(p => ({ x: (p.x + 0.5) * s, y: (p.y + 0.5) * s }));
         }
         return simp.map(p => ({ x: (p.x + 0.5) * s, y: (p.y + 0.5) * s }));
@@ -1298,126 +1537,257 @@
         this.masterDSMCanvas.width = CANVAS_SIZE;
         this.masterDSMCanvas.height = CANVAS_SIZE;
 
+        this.masterContourCanvas = document.createElement('canvas');
+        this.masterContourCanvas.width = CANVAS_SIZE;
+        this.masterContourCanvas.height = CANVAS_SIZE;
+
         this.bareEarth = new Float32Array(GRID_RES * GRID_RES);
         this.dsmGrid = new Float32Array(GRID_RES * GRID_RES);
         this.features = [];
-        this.baseElevation = 88.2;
+        this.baseElevation = 92.0; // 郑州郑东新区基准地面海拔 (m)
         this.minDSM = 86.0;
-        this.maxDSM = 260.0;
-        this.esriLoadedCount = 0;
+        this.maxDSM = 240.0;
         this.demLoaded = false;
         this.osmCount = 0;
         this.cvCount = 0;
+        this.engineSummary = '';
       }
 
-      loadImageCORS(url, timeoutMs = 6500) {
-        return new Promise((resolve, reject) => {
+      /** 从 Python + Hugging Face 生成的自包含数据包直接载入高清正射图、DSM 与高精度地物 */
+      async loadFromHFPack(pack) {
+        const loadImg = (src) => new Promise((resolve, reject) => {
           const img = new Image();
-          img.crossOrigin = 'anonymous';
-          const timer = setTimeout(() => reject(new Error('timeout')), timeoutMs);
-          img.onload = () => { clearTimeout(timer); resolve(img); };
-          img.onerror = () => { clearTimeout(timer); reject(new Error('error')); };
-          img.src = url;
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = src;
         });
+
+        setProgress('esri', 35);
+        const [orthoImg, dsmImg, contourImg] = await Promise.all([
+          loadImg(pack.images.orthoDataUrl),
+          loadImg(pack.images.dsmDataUrl),
+          loadImg(pack.images.contourDataUrl),
+        ]);
+
+        const oCtx = this.masterOrthoCanvas.getContext('2d');
+        oCtx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        oCtx.drawImage(orthoImg, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        setProgress('esri', 100);
+
+        const dCtx = this.masterDSMCanvas.getContext('2d');
+        dCtx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        dCtx.drawImage(dsmImg, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+        const cCtx = this.masterContourCanvas.getContext('2d');
+        cCtx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        cCtx.drawImage(contourImg, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+        if (Array.isArray(pack.dsmGrid) && pack.dsmGrid.length === GRID_RES * GRID_RES) {
+          for (let i = 0; i < pack.dsmGrid.length; i++) this.dsmGrid[i] = pack.dsmGrid[i];
+          this.bareEarth.set(this.dsmGrid);
+        }
+        const meta = pack.dsmMeta || {};
+        this.baseElevation = Number.isFinite(meta.baseElevation) ? meta.baseElevation : 92.0;
+        this.minDSM = Number.isFinite(meta.minDSM) ? meta.minDSM : 86.0;
+        this.maxDSM = Number.isFinite(meta.maxDSM) ? meta.maxDSM : 240.0;
+        this.demLoaded = Boolean(meta.demLoaded);
+        setProgress('dem', 100);
+
+        this.features = (pack.features || []).map(f => ({
+          ...f,
+          detected: false,
+          observations: 0,
+          confidence: 0,
+        }));
+        const mInfo = pack.models || {};
+        this.osmCount = mInfo.dinoSamCount || 0;
+        this.cvCount = mInfo.segformerCount || 0;
+        this.engineSummary = mInfo.summary || `HF大模型 (${this.features.length} 目标)`;
+        setProgress('osm', 100);
       }
 
+      /** 1. 拉取 Esri World Imagery 5×5 高清正射卫星瓦片（CORS anonymous） */
       async loadEsriOrthophoto() {
         const ctx = this.masterOrthoCanvas.getContext('2d');
-        ctx.fillStyle = '#1e293b';
+        ctx.fillStyle = '#141e2e';
         ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
         const total = this.geo.gridSize * this.geo.gridSize;
         let done = 0;
+        let loadedOk = 0;
         const tasks = [];
+
         for (let dy = 0; dy < this.geo.gridSize; dy++) {
           for (let dx = 0; dx < this.geo.gridSize; dx++) {
             const tx = this.geo.minTX + dx;
             const ty = this.geo.minTY + dy;
             const url = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${this.geo.zoom}/${ty}/${tx}`;
-            tasks.push(
-              this.loadImageCORS(url, 6500)
-                .then(img => {
-                  ctx.drawImage(img, dx * 256, dy * 256, 256, 256);
-                  this.esriLoadedCount++;
-                })
-                .catch(() => {})
-                .finally(() => { done++; setProgress('esri', (done / total) * 100); })
-            );
+
+            tasks.push(new Promise(resolve => {
+              const img = new Image();
+              img.crossOrigin = 'anonymous';
+              const timer = setTimeout(() => {
+                done++; setProgress('esri', (done / total) * 100); resolve();
+              }, 8500);
+
+              img.onload = () => {
+                clearTimeout(timer);
+                ctx.drawImage(img, dx * 256, dy * 256, 256, 256);
+                loadedOk++;
+                done++; setProgress('esri', (done / total) * 100);
+                resolve();
+              };
+              img.onerror = () => {
+                clearTimeout(timer);
+                done++; setProgress('esri', (done / total) * 100);
+                resolve();
+              };
+              img.src = url;
+            }));
           }
         }
+
         await Promise.all(tasks);
+        // 离线兜底：若外网瓦片不可用则绘制仿郑东新区如意湖城市底图，确保流程完整演示
+        if (loadedOk === 0) {
+          this.drawFallbackUrbanOrtho(ctx);
+        }
+        setProgress('esri', 100);
       }
 
+      drawFallbackUrbanOrtho(ctx) {
+        ctx.fillStyle = '#2d3a2f';
+        ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        // 模拟如意湖水体
+        ctx.fillStyle = '#1b4965';
+        ctx.beginPath();
+        ctx.arc(640, 640, 175, 0, Math.PI * 2);
+        ctx.fill();
+        // 模拟城市道路网
+        ctx.strokeStyle = '#5c6470';
+        ctx.lineWidth = 22;
+        [240, 440, 840, 1040].forEach(pos => {
+          ctx.beginPath(); ctx.moveTo(0, pos); ctx.lineTo(CANVAS_SIZE, pos); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(pos, 0); ctx.lineTo(pos, CANVAS_SIZE); ctx.stroke();
+        });
+        // 模拟若干高层建筑屋顶
+        const roofs = [
+          [110, 110, 85, 65], [300, 120, 90, 75], [520, 105, 110, 70], [900, 120, 95, 75],
+          [105, 510, 95, 110], [920, 500, 100, 120], [115, 910, 105, 85], [520, 920, 120, 90],
+          [910, 900, 95, 95], [320, 310, 68, 56], [890, 310, 72, 62], [310, 895, 78, 66],
+        ];
+        for (const [x, y, w, h] of roofs) {
+          ctx.fillStyle = '#1e242b';
+          ctx.fillRect(x - 10, y - 14, w, h);
+          ctx.fillStyle = '#cfd8e3';
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x, y, w, h);
+        }
+      }
+
+      /** 2. 拉取 AWS Terrarium 全球 DEM 瓦片 (z=14) 并插值至 320×320 裸地高程网格 */
       async loadTerrariumDEM() {
         const demZ = 14;
-        const minTX = Math.floor(GeoEngine.lonToWorldPx(this.geo.westLon, demZ) / 256);
-        const maxTX = Math.floor(GeoEngine.lonToWorldPx(this.geo.eastLon, demZ) / 256);
-        const minTY = Math.floor(GeoEngine.latToWorldPx(this.geo.northLat, demZ) / 256);
-        const maxTY = Math.floor(GeoEngine.latToWorldPx(this.geo.southLat, demZ) / 256);
+        const minPX = GeoEngine.lonToWorldPx(this.geo.westLon, demZ);
+        const maxPX = GeoEngine.lonToWorldPx(this.geo.eastLon, demZ);
+        const minPY = GeoEngine.latToWorldPx(this.geo.northLat, demZ);
+        const maxPY = GeoEngine.latToWorldPx(this.geo.southLat, demZ);
 
-        const cols = maxTX - minTX + 1, rows = maxTY - minTY + 1;
-        const c = document.createElement('canvas');
-        c.width = cols * 256; c.height = rows * 256;
-        const ctx = c.getContext('2d', { willReadFrequently: true });
+        const tx0 = Math.floor(minPX / 256), tx1 = Math.floor(maxPX / 256);
+        const ty0 = Math.floor(minPY / 256), ty1 = Math.floor(maxPY / 256);
 
-        let done = 0;
-        const total = cols * rows;
+        const tilesW = (tx1 - tx0 + 1) * 256;
+        const tilesH = (ty1 - ty0 + 1) * 256;
+        const demCanvas = document.createElement('canvas');
+        demCanvas.width = tilesW;
+        demCanvas.height = tilesH;
+        const dCtx = demCanvas.getContext('2d', { willReadFrequently: true });
+
+        const total = (tx1 - tx0 + 1) * (ty1 - ty0 + 1);
+        let done = 0, loaded = 0;
         const tasks = [];
-        for (let ty = minTY; ty <= maxTY; ty++) {
-          for (let tx = minTX; tx <= maxTX; tx++) {
+
+        for (let ty = ty0; ty <= ty1; ty++) {
+          for (let tx = tx0; tx <= tx1; tx++) {
             const url = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${demZ}/${tx}/${ty}.png`;
-            tasks.push(
-              this.loadImageCORS(url, 5500)
-                .then(img => { ctx.drawImage(img, (tx - minTX) * 256, (ty - minTY) * 256, 256, 256); this.demLoaded = true; })
-                .catch(() => {})
-                .finally(() => { done++; setProgress('dem', (done / total) * 100); })
-            );
+            tasks.push(new Promise(resolve => {
+              const img = new Image();
+              img.crossOrigin = 'anonymous';
+              const timer = setTimeout(() => { done++; setProgress('dem', (done / total) * 100); resolve(); }, 7000);
+              img.onload = () => {
+                clearTimeout(timer);
+                dCtx.drawImage(img, (tx - tx0) * 256, (ty - ty0) * 256);
+                loaded++; done++; setProgress('dem', (done / total) * 100);
+                resolve();
+              };
+              img.onerror = () => {
+                clearTimeout(timer);
+                done++; setProgress('dem', (done / total) * 100);
+                resolve();
+              };
+              img.src = url;
+            }));
           }
         }
         await Promise.all(tasks);
 
-        if (this.demLoaded) {
-          const data = ctx.getImageData(0, 0, c.width, c.height).data;
-          let sum = 0;
-          for (let j = 0; j < GRID_RES; j++) {
-            const wy = this.geo.originPxY + (j / (GRID_RES - 1)) * CANVAS_SIZE;
-            const lat = GeoEngine.worldPxToLat(wy, this.geo.zoom);
-            const py = Math.min(c.height - 1, Math.max(0, Math.floor(GeoEngine.latToWorldPx(lat, demZ) - minTY * 256)));
-            for (let i = 0; i < GRID_RES; i++) {
-              const wx = this.geo.originPxX + (i / (GRID_RES - 1)) * CANVAS_SIZE;
-              const lon = GeoEngine.worldPxToLon(wx, this.geo.zoom);
-              const px = Math.min(c.width - 1, Math.max(0, Math.floor(GeoEngine.lonToWorldPx(lon, demZ) - minTX * 256)));
-              const idx = (py * c.width + px) * 4;
-              const h = (data[idx] * 256 + data[idx + 1] + data[idx + 2] / 256) - 32768;
-              const safeH = (h > -50 && h < 5000) ? h : 88.2;
-              this.bareEarth[j * GRID_RES + i] = safeH;
-              sum += safeH;
+        if (loaded > 0) {
+          try {
+            const imgData = dCtx.getImageData(0, 0, tilesW, tilesH).data;
+            let sum = 0, cnt = 0;
+            for (let gy = 0; gy < GRID_RES; gy++) {
+              const pyCanvas = (gy + 0.5) * (CANVAS_SIZE / GRID_RES);
+              const wgsY = GeoEngine.worldPxToLat(this.geo.originPxY + pyCanvas, this.geo.zoom);
+              const demY = GeoEngine.latToWorldPx(wgsY, demZ) - ty0 * 256;
+              const iy = Math.min(tilesH - 1, Math.max(0, Math.floor(demY)));
+
+              for (let gx = 0; gx < GRID_RES; gx++) {
+                const pxCanvas = (gx + 0.5) * (CANVAS_SIZE / GRID_RES);
+                const wgsX = GeoEngine.worldPxToLon(this.geo.originPxX + pxCanvas, this.geo.zoom);
+                const demX = GeoEngine.lonToWorldPx(wgsX, demZ) - tx0 * 256;
+                const ix = Math.min(tilesW - 1, Math.max(0, Math.floor(demX)));
+
+                const p = (iy * tilesW + ix) * 4;
+                const elev = (imgData[p] * 256 + imgData[p + 1] + imgData[p + 2] / 256) - 32768;
+                const clamped = (elev > -100 && elev < 6000) ? elev : 92.0;
+                this.bareEarth[gy * GRID_RES + gx] = clamped;
+                sum += clamped; cnt++;
+              }
             }
-          }
-          this.baseElevation = sum / (GRID_RES * GRID_RES);
-        } else {
-          this.baseElevation = 88.2;
-          for (let j = 0; j < GRID_RES; j++) {
-            for (let i = 0; i < GRID_RES; i++) {
-              this.bareEarth[j * GRID_RES + i] = 88.2 + Math.sin(i * 0.02) * 0.8 + Math.cos(j * 0.02) * 0.6;
-            }
+            this.baseElevation = cnt > 0 ? sum / cnt : 92.0;
+            this.demLoaded = true;
+            setProgress('dem', 100);
+            return;
+          } catch (_) {}
+        }
+
+        // DEM 离线兜底：郑州平原温和地形起伏 (约 91~94m ASL)
+        this.baseElevation = 92.0;
+        for (let gy = 0; gy < GRID_RES; gy++) {
+          for (let gx = 0; gx < GRID_RES; gx++) {
+            const nx = gx / GRID_RES, ny = gy / GRID_RES;
+            this.bareEarth[gy * GRID_RES + gx] = 92.0 + Math.sin(nx * 3.1) * 1.1 + Math.cos(ny * 2.7) * 0.9;
           }
         }
+        this.demLoaded = false;
+        setProgress('dem', 100);
       }
 
-      /** 双引擎融合：先拉取 OSM 矢量并做屋顶 Sobel 吸附，再用卫星像素 CV 补全所有未覆盖真实建筑/水体/绿地 */
+      /** 3. 双引擎融合：先拉取 OSM 矢量并做屋顶 Sobel 吸附 + 道路裁剪分段，再用卫星像素 CV 补全真实道路/建筑/水体/绿地 */
       async loadDualEngineFeatures() {
         setProgress('osm', 15);
         const cv = new SatelliteCVExtractor(this.masterOrthoCanvas, this.geo);
 
-        // 1. 引擎 A：多镜像 Overpass API 拉取 OSM 真实要素
+        // 引擎 A：多镜像 Overpass API 拉取 OSM 真实要素（覆盖所有城市主次干道与支路）
         const s = this.geo.southLat.toFixed(6), w = this.geo.westLon.toFixed(6);
         const n = this.geo.northLat.toFixed(6), e = this.geo.eastLon.toFixed(6);
-        const q = `[out:json][timeout:8];(
+        const q = `[out:json][timeout:9];(
           way["building"](${s},${w},${n},${e});
           way["natural"="water"](${s},${w},${n},${e});
           way["water"](${s},${w},${n},${e});
-          way["highway"~"primary|secondary|tertiary|residential"](${s},${w},${n},${e});
+          way["highway"~"motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|trunk_link|primary_link|secondary_link"](${s},${w},${n},${e});
           way["leisure"~"park|garden|pitch"](${s},${w},${n},${e});
           way["landuse"~"grass|forest|meadow"](${s},${w},${n},${e});
           way["amenity"="parking"](${s},${w},${n},${e});
@@ -1448,17 +1818,35 @@
         setProgress('osm', 55);
         let idNum = 1;
         const roads = [];
+        const roadWidthMap = {
+          motorway: 13, trunk: 12, primary: 10.5, secondary: 8.5,
+          tertiary: 6.5, residential: 5.0, unclassified: 5.5,
+          living_street: 4.5, service: 4.0, trunk_link: 7, primary_link: 6.5, secondary_link: 6,
+        };
+
         for (const el of elements) {
           if (el.type !== 'way' || !el.geometry || el.geometry.length < 2) continue;
           const tags = el.tags || {};
           const pts = el.geometry.map(g => this.geo.wgs84ToPx(g.lat, g.lon));
 
           if (tags.highway && !tags.building) {
-            roads.push(pts);
-            const poly = this.polylineToPolygon(pts, tags.highway === 'primary' ? 12 : 8);
-            if (poly.length >= 4) {
-              this.addFeature(`RD_${String(idNum++).padStart(3, '0')}`, 'road', tags.name || '城市道路', poly, 0.2, 'OSM+视觉融合');
-              this.osmCount++;
+            // 先将超出测区边界的长道路裁剪至画布内，再拆分为 ~115px 路段，避免整条路因质心越界被丢弃
+            const halfW = roadWidthMap[tags.highway] || 6.0;
+            const subSegs = this.clipAndSegmentPolyline(pts, 115);
+            for (const seg of subSegs) {
+              roads.push(seg);
+              const poly = this.polylineToPolygon(seg, halfW);
+              if (poly.length >= 4) {
+                this.addFeature(
+                  `RD_${String(idNum++).padStart(3, '0')}`,
+                  'road',
+                  tags.name || '城市道路',
+                  poly,
+                  -0.35,
+                  'OSM+视觉融合'
+                );
+                this.osmCount++;
+              }
             }
             continue;
           }
@@ -1473,7 +1861,7 @@
             relH = Math.max(8, Math.min(280, relH));
             label = label || `真实建筑 #${idNum}`;
           } else if (tags.natural === 'water' || tags.water) {
-            cat = 'water'; relH = -1.5; label = label || '水体水域';
+            cat = 'water'; relH = -1.8; label = label || '水体水域';
           } else if (tags.leisure || tags.landuse) {
             cat = 'vegetation'; relH = 5.5; label = label || '绿地公园';
           } else if (tags.amenity === 'parking') {
@@ -1487,27 +1875,113 @@
           }
         }
 
-        // 沿真实道路生成少量车辆
-        let vCnt = 0;
-        for (const r of roads) {
-          for (let i = 0; i < r.length - 1 && vCnt < 14; i += 2) {
-            const mx = (r[i].x + r[i + 1].x) * 0.5, my = (r[i].y + r[i + 1].y) * 0.5;
-            if (mx < 30 || mx > CANVAS_SIZE - 30 || my < 30 || my > CANVAS_SIZE - 30) continue;
-            const ang = Math.atan2(r[i + 1].y - r[i].y, r[i + 1].x - r[i].x);
-            this.addFeature(`VH_${String(idNum++).padStart(3, '0')}`, 'vehicle', `通行车辆 #${++vCnt}`, this.makeRectPoly(mx, my, 7.5, 4, ang), 1.8, 'OSM+视觉融合');
-          }
-        }
-
-        // 2. 引擎 B：卫星底图真实像素 CV 提取与去重补全
+        // 引擎 B：卫星底图真实像素 CV 提取与去重补全（含道路/建筑/水体/绿地）
         setProgress('osm', 78);
-        const cvFeatures = cv.extractAll(this.features);
-        for (const cf of cvFeatures) {
+        const cvOut = cv.extractAll(this.features);
+        for (const cf of cvOut.features) {
           this.addFeature(cf.id, cf.category, cf.name, cf.polygon, cf.relHeight, cf.source);
           this.cvCount++;
         }
 
+        // 沿真实道路（OSM 或卫星 CV 道路）生成道路车辆目标
+        const allRoadLines = roads.length > 0 ? roads : cvOut.roadCenterlines;
+        let vCnt = 0;
+        const stepStride = Math.max(1, Math.floor(allRoadLines.length / 16));
+        for (let rIdx = 0; rIdx < allRoadLines.length && vCnt < 16; rIdx += stepStride) {
+          const r = allRoadLines[rIdx];
+          if (!r || r.length < 2) continue;
+          const mid = Math.floor((r.length - 1) * 0.5);
+          const p0 = r[mid], p1 = r[mid + 1];
+          const mx = (p0.x + p1.x) * 0.5, my = (p0.y + p1.y) * 0.5;
+          if (mx < 24 || mx > CANVAS_SIZE - 24 || my < 24 || my > CANVAS_SIZE - 24) continue;
+          const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+          this.addFeature(
+            `VH_${String(idNum++).padStart(3, '0')}`,
+            'vehicle',
+            `通行车辆 #${++vCnt}`,
+            this.makeRectPoly(mx, my, 8.0, 4.2, ang),
+            1.8,
+            roads.length > 0 ? 'OSM+视觉融合' : '卫星像素CV提取'
+          );
+        }
+
         this.synthesizeDSM();
         setProgress('osm', 100);
+      }
+
+      /** Liang-Barsky 线段裁剪至测区画布内，并按 maxSegLen 拆分为均匀路段 */
+      clipAndSegmentPolyline(pts, maxSegLen = 115) {
+        const minB = 4, maxB = CANVAS_SIZE - 4;
+        const clipSeg = (p0, p1) => {
+          let t0 = 0, t1 = 1;
+          const dx = p1.x - p0.x, dy = p1.y - p0.y;
+          const checks = [
+            [-dx, p0.x - minB], [dx, maxB - p0.x],
+            [-dy, p0.y - minB], [dy, maxB - p0.y],
+          ];
+          for (const [p, q] of checks) {
+            if (Math.abs(p) < 1e-8) {
+              if (q < 0) return null;
+            } else {
+              const r = q / p;
+              if (p < 0) { if (r > t1) return null; if (r > t0) t0 = r; }
+              else       { if (r < t0) return null; if (r < t1) t1 = r; }
+            }
+          }
+          return [
+            { x: p0.x + t0 * dx, y: p0.y + t0 * dy },
+            { x: p0.x + t1 * dx, y: p0.y + t1 * dy },
+          ];
+        };
+
+        const runs = [];
+        let cur = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const c = clipSeg(pts[i], pts[i + 1]);
+          if (!c) {
+            if (cur.length >= 2) runs.push(cur);
+            cur = [];
+            continue;
+          }
+          if (cur.length === 0) {
+            cur.push(c[0], c[1]);
+          } else {
+            const last = cur[cur.length - 1];
+            if (Math.hypot(last.x - c[0].x, last.y - c[0].y) < 1.5) cur.push(c[1]);
+            else {
+              if (cur.length >= 2) runs.push(cur);
+              cur = [c[0], c[1]];
+            }
+          }
+        }
+        if (cur.length >= 2) runs.push(cur);
+
+        const segments = [];
+        for (const run of runs) {
+          let acc = [run[0]], accLen = 0;
+          for (let i = 1; i < run.length; i++) {
+            let prev = acc[acc.length - 1];
+            const target = run[i];
+            let segLen = Math.hypot(target.x - prev.x, target.y - prev.y);
+            while (accLen + segLen >= maxSegLen && segLen > 1e-3) {
+              const need = maxSegLen - accLen;
+              const k = need / segLen;
+              const mid = { x: prev.x + (target.x - prev.x) * k, y: prev.y + (target.y - prev.y) * k };
+              acc.push(mid);
+              segments.push(acc);
+              acc = [mid];
+              accLen = 0;
+              prev = mid;
+              segLen = Math.hypot(target.x - prev.x, target.y - prev.y);
+            }
+            if (segLen > 1e-3) {
+              acc.push(target);
+              accLen += segLen;
+            }
+          }
+          if (acc.length >= 2 && accLen >= 16) segments.push(acc);
+        }
+        return segments;
       }
 
       polylineToPolygon(pts, halfW) {
@@ -1541,13 +2015,15 @@
           sx += p.x; sy += p.y;
         }
         const cx = sx / polygon.length, cy = sy / polygon.length;
-        if (cx < 8 || cx > CANVAS_SIZE - 8 || cy < 8 || cy > CANVAS_SIZE - 8) return;
+        if (maxX < 6 || minX > CANVAS_SIZE - 6 || maxY < 6 || minY > CANVAS_SIZE - 6) return;
+        const safeCx = Math.max(4, Math.min(CANVAS_SIZE - 4, cx));
+        const safeCy = Math.max(4, Math.min(CANVAS_SIZE - 4, cy));
 
         const areaM2 = Math.max(8, this.geo.polygonAreaM2(polygon));
-        const wgs = this.geo.pxToWGS84(cx, cy);
+        const wgs = this.geo.pxToWGS84(safeCx, safeCy);
         this.features.push({
           id, category, name, polygon, source,
-          cx, cy, minX, maxX, minY, maxY,
+          cx: safeCx, cy: safeCy, minX, maxX, minY, maxY,
           lat: wgs.lat, lon: wgs.lon,
           areaM2, relHeight,
           meanDSM: this.baseElevation + relHeight,
@@ -1555,7 +2031,7 @@
         });
       }
 
-      /** 融合 AWS 地形 DEM 与双引擎真实建筑高度，生成多方向山体阴影 DSM */
+      /** 融合 AWS 地形 DEM 与双引擎真实地物高度，生成高对比度多向山体阴影 DSM 与真实 5m/20m 等高线 */
       synthesizeDSM() {
         this.dsmGrid.set(this.bareEarth);
         const maskCanvas = document.createElement('canvas');
@@ -1563,7 +2039,7 @@
         const mCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
         const scale = GRID_RES / CANVAS_SIZE;
 
-        const order = { water: 1, vegetation: 2, road: 3, parking: 4, building: 5, vehicle: 6 };
+        const order = { water: 1, road: 2, parking: 3, vegetation: 4, building: 5, vehicle: 6 };
         const sorted = [...this.features].sort((a, b) => (order[a.category] || 0) - (order[b.category] || 0));
 
         for (const f of sorted) {
@@ -1586,7 +2062,10 @@
             for (let x = x0; x <= x1; x++) {
               if (img[((y - y0) * (x1 - x0 + 1) + (x - x0)) * 4 + 3] > 128) {
                 const idx = y * GRID_RES + x;
-                const val = this.bareEarth[idx] + f.relHeight;
+                const canopyJitter = (f.category === 'vegetation')
+                  ? (Math.sin(x * 0.9) * Math.cos(y * 0.9) * 2.2)
+                  : 0;
+                const val = this.bareEarth[idx] + f.relHeight + canopyJitter;
                 this.dsmGrid[idx] = val;
                 sumH += val; cnt++;
               }
@@ -1601,13 +2080,17 @@
           if (this.dsmGrid[i] > maxV) maxV = this.dsmGrid[i];
         }
         this.minDSM = minV;
-        this.maxDSM = Math.max(minV + 12, maxV);
+        this.maxDSM = Math.max(minV + 18, maxV);
 
         const tmp = document.createElement('canvas');
         tmp.width = GRID_RES; tmp.height = GRID_RES;
         const tCtx = tmp.getContext('2d');
         const out = tCtx.createImageData(GRID_RES, GRID_RES);
-        const span = this.maxDSM - this.minDSM;
+
+        const cTmp = document.createElement('canvas');
+        cTmp.width = GRID_RES; cTmp.height = GRID_RES;
+        const cCtx = cTmp.getContext('2d');
+        const cOut = cCtx.createImageData(GRID_RES, GRID_RES);
 
         for (let y = 0; y < GRID_RES; y++) {
           for (let x = 0; x < GRID_RES; x++) {
@@ -1617,28 +2100,67 @@
             const hR = this.dsmGrid[y * GRID_RES + Math.min(GRID_RES - 1, x + 1)];
             const hU = this.dsmGrid[Math.max(0, y - 1) * GRID_RES + x];
             const hD = this.dsmGrid[Math.min(GRID_RES - 1, y + 1) * GRID_RES + x];
-            const dzdx = (hR - hL) * 0.25, dzdy = (hD - hU) * 0.25;
-            const shade = Math.max(0.52, Math.min(1.25, 0.92 + (-dzdx * 0.65 - dzdy * 0.65) * 0.16));
 
-            const t = Math.pow(Math.max(0, Math.min(1, (h - this.minDSM) / span)), 0.6);
+            // 多向法向量山体阴影（西北主光源 + 边缘立体遮蔽）
+            const dzdx = (hR - hL) * 0.5;
+            const dzdy = (hD - hU) * 0.5;
+            const nx = -dzdx * 0.28, ny = -dzdy * 0.28, nz = 1.0;
+            const invN = 1 / Math.hypot(nx, ny, nz);
+            const dotSun = (nx * -0.58 + ny * -0.58 + nz * 0.57) * invN;
+            const slope = Math.hypot(dzdx, dzdy);
+            const edgeAO = slope > 2.2 ? Math.max(0.70, 1.0 - slope * 0.015) : 1.0;
+            const shade = Math.max(0.42, Math.min(1.32, (0.58 + dotSun * 0.78) * edgeAO));
+
+            const relH = h - this.baseElevation;
+            const t = this.piecewiseElevationNorm(relH);
             const [r, g, b] = this.hypsometricColor(t);
             const p4 = idx * 4;
-            out.data[p4]     = Math.min(255, r * shade);
-            out.data[p4 + 1] = Math.min(255, g * shade);
-            out.data[p4 + 2] = Math.min(255, b * shade);
+            out.data[p4]     = Math.min(255, Math.max(0, r * shade));
+            out.data[p4 + 1] = Math.min(255, Math.max(0, g * shade));
+            out.data[p4 + 2] = Math.min(255, Math.max(0, b * shade));
             out.data[p4 + 3] = 255;
+
+            // 生成真实 5m / 20m 高程等高线
+            const lv5  = Math.floor(relH / 5);
+            const lv5R = Math.floor((hR - this.baseElevation) / 5);
+            const lv5D = Math.floor((hD - this.baseElevation) / 5);
+            if (lv5 !== lv5R || lv5 !== lv5D) {
+              const isMajor = (Math.floor(relH / 20) !== Math.floor((hR - this.baseElevation) / 20)) ||
+                              (Math.floor(relH / 20) !== Math.floor((hD - this.baseElevation) / 20));
+              cOut.data[p4] = 255;
+              cOut.data[p4 + 1] = isMajor ? 255 : 240;
+              cOut.data[p4 + 2] = isMajor ? 255 : 220;
+              cOut.data[p4 + 3] = isMajor ? 215 : 115;
+            }
           }
         }
         tCtx.putImageData(out, 0, 0);
         const dCtx = this.masterDSMCanvas.getContext('2d');
         dCtx.imageSmoothingEnabled = true;
         dCtx.drawImage(tmp, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+        cCtx.putImageData(cOut, 0, 0);
+        const cntCtx = this.masterContourCanvas.getContext('2d');
+        cntCtx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        cntCtx.imageSmoothingEnabled = false;
+        cntCtx.drawImage(cTmp, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      }
+
+      /** 分段感知高度归一化：水体[0..0.12] 路面/平原[0.12..0.28] 植被[0.28..0.46] 多层[0.46..0.72] 高层[0.72..0.92] 超高层[0.92..1] */
+      piecewiseElevationNorm(relH) {
+        if (relH <= -0.5) return Math.max(0, 0.12 + (relH + 0.5) * 0.04);
+        if (relH <= 1.2)  return 0.12 + ((relH + 0.5) / 1.7) * 0.16;
+        if (relH <= 10)   return 0.28 + ((relH - 1.2) / 8.8) * 0.18;
+        if (relH <= 45)   return 0.46 + ((relH - 10) / 35) * 0.26;
+        if (relH <= 120)  return 0.72 + ((relH - 45) / 75) * 0.20;
+        return Math.min(1.0, 0.92 + ((relH - 120) / 160) * 0.08);
       }
 
       hypsometricColor(t) {
         const stops = [
-          [0.00, [29, 78, 216]], [0.22, [6, 182, 212]], [0.48, [34, 197, 94]],
-          [0.72, [234, 179, 8]], [0.90, [239, 68, 68]], [1.00, [250, 250, 249]],
+          [0.00, [24, 58, 138]],  [0.12, [14, 116, 144]], [0.28, [20, 184, 166]],
+          [0.46, [34, 197, 94]],  [0.65, [234, 179, 8]],  [0.82, [249, 115, 22]],
+          [0.93, [239, 68, 68]],  [1.00, [255, 255, 255]],
         ];
         for (let i = 0; i < stops.length - 1; i++) {
           const [t0, c0] = stops[i], [t1, c1] = stops[i + 1];
@@ -1647,7 +2169,7 @@
             return [c0[0] + (c1[0] - c0[0]) * k, c0[1] + (c1[1] - c0[1]) * k, c0[2] + (c1[2] - c0[2]) * k];
           }
         }
-        return [250, 250, 249];
+        return [255, 255, 255];
       }
 
       getDSMAtPx(px, py) {
@@ -1670,6 +2192,10 @@
         this.stitchedDSM.width = CANVAS_SIZE;
         this.stitchedDSM.height = CANVAS_SIZE;
 
+        this.stitchedContour = document.createElement('canvas');
+        this.stitchedContour.width = CANVAS_SIZE;
+        this.stitchedContour.height = CANVAS_SIZE;
+
         this.overlapHeatmapCanvas = document.createElement('canvas');
         this.overlapHeatmapCanvas.width = GRID_RES;
         this.overlapHeatmapCanvas.height = GRID_RES;
@@ -1679,15 +2205,15 @@
 
         this.pattern = 'sgrid';
         this.altAGL = 120;
-        this.sidelap = 0.60;   // 默认严格 60% 旁向重叠
-        this.frontlap = 0.75;  // 默认 75% 航向重叠
+        this.sidelap = 0.60;       // 默认严格 60% 旁向重叠
+        this.frontlap = 0.75;      // 默认 75% 航向重叠
         this.flightSpeedMps = 6;   // 真实巡航速度 (m/s), 默认 6 m/s
         this.simMultiplier = 1.0;  // 仿真倍速, 默认 1.0x 实时
 
         this.waypoints = [];
-        this.exposures = [];   // 预计算的等距曝光点
+        this.exposures = [];
         this.capturedKFs = [];
-        this.tieLinks = [];    // 相邻航带 60% 重叠区同名连接点匹配线
+        this.tieLinks = [];
         this.activeSidelapBand = null;
 
         this.cumDist = [];
@@ -1698,13 +2224,12 @@
         this.flashAlpha = 0;
       }
 
-      /** 基于 4:3 航测相机模型计算地面幅宽 W、沿航向幅长 L、航线间距、曝光基线与 GSD */
       getCameraMetrics(geo) {
-        const W_m = this.altAGL * 1.45;  // 跨航向幅宽 W (4:3 宽边)
-        const L_m = W_m * 0.75;          // 沿航向幅长 L (4:3 短边)
-        const gsdCm = (W_m / 5472) * 100; // 2000万像素航测相机 (5472px 宽)
-        const spacingM = W_m * (1 - this.sidelap);  // S_side = W * (1 - 0.60) = 0.40 W
-        const baselineM = L_m * (1 - this.frontlap); // S_front = L * (1 - 0.75) = 0.25 L
+        const W_m = this.altAGL * 1.45;
+        const L_m = W_m * 0.75;
+        const gsdCm = (W_m / 5472) * 100;
+        const spacingM = W_m * (1 - this.sidelap);
+        const baselineM = L_m * (1 - this.frontlap);
         return {
           W_m, L_m, gsdCm, spacingM, baselineM,
           wPx: W_m / geo.metersPerPx,
@@ -1722,7 +2247,6 @@
         const stripXs = [];
 
         if (pattern === 'sgrid' || pattern === 'cross') {
-          // 严格按 S_side = W * (1 - sidelap) 排布平行航带
           let x = margin;
           let idx = 0;
           while (x <= CANVAS_SIZE - margin + m.spacingPx * 0.35) {
@@ -1751,7 +2275,6 @@
             }
           }
         } else {
-          // 环绕重点巡检（半径步进也严格满足 60% 旁向重叠）
           const radii = [440, Math.max(120, 440 - m.spacingPx), Math.max(80, 440 - m.spacingPx * 2)];
           radii.forEach((r, sIdx) => {
             for (let i = 0; i <= 32; i++) {
@@ -1771,7 +2294,6 @@
         }
         this.totalLen = Math.max(1, sum);
 
-        // 沿航线按曝光基线 S_front = L * (1 - frontlap) 预生成等距曝光拍照点
         this.exposures = [];
         for (let d = 0; d <= this.totalLen; d += Math.max(18, m.baselinePx)) {
           const p = this.samplePoseAtDist(d);
@@ -1781,10 +2303,10 @@
         this.reset(features);
       }
 
-      /** 重置当前航飞状态、正射/DSM画布、重叠计数与地物识别状态 */
       reset(features = []) {
         this.stitchedDOM.getContext('2d').clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
         this.stitchedDSM.getContext('2d').clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        this.stitchedContour.getContext('2d').clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
         this.overlapHeatmapCanvas.getContext('2d').clearRect(0, 0, GRID_RES, GRID_RES);
 
         this.overlapCount.fill(0);
@@ -1805,7 +2327,6 @@
         }
       }
 
-      /** 按累计航线距离插值计算无人机当前位置、航向角与所属航带编号 */
       samplePoseAtDist(dist) {
         if (!this.waypoints || this.waypoints.length === 0) {
           return { x: CANVAS_SIZE * 0.5, y: CANVAS_SIZE * 0.5, yaw: 0, stripIdx: 0 };
@@ -1841,7 +2362,6 @@
         this.flashAlpha = Math.max(0, this.flashAlpha - dt * 3.5);
         const prevProg = this.progress;
 
-        // 严格按物理航速与墨卡托地面分辨率计算本帧位移
         const distanceMeters = this.flightSpeedMps * this.simMultiplier * dt;
         const distancePx = distanceMeters / loader.geo.metersPerPx;
         this.progress = Math.min(1, this.progress + distancePx / this.totalLen);
@@ -1850,20 +2370,16 @@
         this.uav = this.samplePoseAtDist(curDist);
         let kfTriggered = false;
 
-        // 触发所有经过的曝光点
         while (this.nextExpIdx < this.exposures.length && this.exposures[this.nextExpIdx].dist <= curDist) {
           const exp = this.exposures[this.nextExpIdx++];
           this.captureExposure(exp, loader, confThresh);
           kfTriggered = true;
         }
 
-        // 计算当前航带与上一条航带的 60% 旁向重叠高亮区
         this.updateActiveSidelapBand(loader.geo);
-
         return { kfTriggered, justCompleted: prevProg < 1 && this.progress >= 1 };
       }
 
-      /** 单步推进到下一个曝光点并完成该帧正射拼接与识别 */
       stepToNextExposure(loader, confThresh) {
         if (this.progress >= 1) return { kfTriggered: false, justCompleted: false };
         const prevProg = this.progress;
@@ -1880,7 +2396,6 @@
         return { kfTriggered: false, justCompleted: prevProg < 1 };
       }
 
-      /** 计算实时曝光间隔与预计剩余时间 (ETA) */
       getSpeedTelemetry(geo) {
         const m = this.getCameraMetrics(geo);
         const exposureIntervalSec = m.baselineM / Math.max(0.5, this.flightSpeedMps);
@@ -1900,15 +2415,13 @@
         this.flashAlpha = 1.0;
         this.capturedKFs.push(exp);
 
-        // 1. 羽化正射拼接至 stitchedDOM & stitchedDSM (注意相机宽边 W 垂直于航向，长边 L 沿航向)
         this.stitchFootprint(this.stitchedDOM.getContext('2d'), loader.masterOrthoCanvas, exp);
         this.stitchFootprint(this.stitchedDSM.getContext('2d'), loader.masterDSMCanvas, exp);
+        this.stitchFootprint(this.stitchedContour.getContext('2d'), loader.masterContourCanvas, exp);
 
-        // 2. 累加 320x320 重叠度热力图计数
         this.accumulateOverlap(exp);
         this.refreshHeatmapCanvas();
 
-        // 3. 在与上一条航带/上一帧重叠区域内生成 SIFT/ORB 同名连接点匹配线
         if (this.capturedKFs.length > 1) {
           const prev = this.capturedKFs[this.capturedKFs.length - 2];
           const midX = (exp.x + prev.x) * 0.5, midY = (exp.y + prev.y) * 0.5;
@@ -1920,28 +2433,39 @@
           if (this.tieLinks.length > 160) this.tieLinks.splice(0, this.tieLinks.length - 160);
         }
 
-        // 4. 在已拼接正射区触发真实地物识别
+        // 质心 + 多边形多顶点采样检测，确保道路段与大面积地物扫描即触发识别
         const scale = GRID_RES / CANVAS_SIZE;
+        const sampleOv = (px, py) => {
+          const gx = Math.min(GRID_RES - 1, Math.max(0, Math.floor(px * scale)));
+          const gy = Math.min(GRID_RES - 1, Math.max(0, Math.floor(py * scale)));
+          return this.overlapCount[gy * GRID_RES + gx];
+        };
+
         for (const f of loader.features) {
-          const gx = Math.min(GRID_RES - 1, Math.max(0, Math.floor(f.cx * scale)));
-          const gy = Math.min(GRID_RES - 1, Math.max(0, Math.floor(f.cy * scale)));
-          const ov = this.overlapCount[gy * GRID_RES + gx];
-          if (ov > 0) {
-            f.observations = ov;
-            const base = f.source.includes('OSM') ? 0.72 : 0.64;
-            f.confidence = Math.min(0.99, base + Math.log1p(ov) * 0.11);
+          let maxOv = sampleOv(f.cx, f.cy);
+          if (f.polygon && f.polygon.length > 0) {
+            const step = Math.max(1, Math.floor(f.polygon.length / 5));
+            for (let i = 0; i < f.polygon.length; i += step) {
+              const v = sampleOv(f.polygon[i].x, f.polygon[i].y);
+              if (v > maxOv) maxOv = v;
+            }
+          }
+          if (maxOv > 0) {
+            f.observations = maxOv;
+            const base = f.source.startsWith('HF:')
+              ? Math.max(0.74, f.hfScore || 0.84)
+              : (f.source.includes('OSM') ? 0.72 : 0.64);
+            f.confidence = Math.min(0.99, base + Math.log1p(maxOv) * 0.11);
             if (!f.detected && f.confidence >= confThresh) f.detected = true;
           }
         }
       }
 
-      /** 将旋转矩形像幅（沿航向 L，跨航向 W）自然羽化拼接至正射画布 */
       stitchFootprint(ctx, srcCanvas, exp) {
         ctx.save();
         ctx.translate(exp.x, exp.y);
         ctx.rotate(exp.yaw);
         ctx.beginPath();
-        // yaw 指向航向(+X)，故沿航向为 lPx，跨航向为 wPx
         ctx.rect(-exp.lPx * 0.5, -exp.wPx * 0.5, exp.lPx, exp.wPx);
         ctx.clip();
         ctx.rotate(-exp.yaw);
@@ -2024,6 +2548,8 @@
         this.mapCtx = this.mapCanvas.getContext('2d');
         this.nadirCanvas = document.getElementById('nadir-canvas');
         this.nadirCtx = this.nadirCanvas.getContext('2d');
+        this.nadirDsmCanvas = document.getElementById('nadir-dsm-canvas');
+        this.nadirDsmCtx = this.nadirDsmCanvas.getContext('2d');
 
         this.engine = new PhotogrammetryEngine();
         this.geo = null;
@@ -2046,11 +2572,304 @@
         this.lastTime = performance.now();
         this.lastUIUpdate = 0;
 
+        this.apiBase = (window.location.protocol.startsWith('http') && window.location.port === '8008')
+          ? window.location.origin
+          : 'http://127.0.0.1:8008';
+        this.backendOnline = false;
+        this.backendInfo = null;
+        this.currentPackId = null;
+
         this.initCategoryChips();
         this.bindEvents();
         this.resizeCanvas();
-        this.loadZone(PRESETS.cbd.lat, PRESETS.cbd.lon, PRESETS.cbd.name);
+        this.initAutoOrDefault();
         requestAnimationFrame(t => this.loop(t));
+      }
+
+      /** 探测全栈后端健康状态 (优先同源，其次 localhost:8008) */
+      async detectBackend(customBase = null) {
+        const pill = document.getElementById('backend-status-pill');
+        const infoEl = document.getElementById('studio-conn-info');
+        const candidates = customBase
+          ? [customBase.replace(/\/+$/, '')]
+          : Array.from(new Set([
+              window.location.protocol.startsWith('http') ? window.location.origin : '',
+              this.apiBase,
+              'http://127.0.0.1:8008',
+            ].filter(Boolean)));
+
+        for (const base of candidates) {
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 2200);
+            const res = await fetch(`${base}/api/health`, { signal: ctrl.signal, cache: 'no-cache' });
+            clearTimeout(timer);
+            if (res.ok) {
+              const info = await res.json();
+              if (info && info.status === 'ok') {
+                this.apiBase = base;
+                this.backendOnline = true;
+                this.backendInfo = info;
+                document.getElementById('inp-api-base').value = base;
+                pill.className = 'badge badge-emerald';
+                pill.textContent = `🟢 后端在线 (${String(info.device || 'CPU').toUpperCase()})`;
+                infoEl.textContent = `已连接 ${base} | 设备: ${String(info.device).toUpperCase()} | 历史成果: ${info.historyCount || 0} 份 | 镜像: ${info.hfEndpoint}`;
+                return true;
+              }
+            }
+          } catch (_) {}
+        }
+
+        this.backendOnline = false;
+        this.backendInfo = null;
+        pill.className = 'badge badge-amber';
+        pill.textContent = '⚪ 纯静态模式';
+        infoEl.textContent = '未检测到本地全栈后端（如需在线跑大模型，请运行 ./start.sh 或 python3 hf_aerogeosem_pipeline.py --serve --hf-mirror）';
+        return false;
+      }
+
+      /** 启动顺序：1) 后端历史最新成果 -> 2) 同目录静态 zhengdong_hf_pack.json -> 3) 浏览器内置模式 */
+      async initAutoOrDefault() {
+        const online = await this.detectBackend();
+        if (online) {
+          try {
+            const hRes = await fetch(`${this.apiBase}/api/history`, { cache: 'no-cache' });
+            if (hRes.ok) {
+              const hData = await hRes.json();
+              if (hData.items && hData.items.length > 0) {
+                const latestId = hData.items[0].packId;
+                const pRes = await fetch(`${this.apiBase}/api/packs/${latestId}`);
+                if (pRes.ok) {
+                  await this.loadHFPack(await pRes.json());
+                  return;
+                }
+              }
+            }
+          } catch (_) {}
+        }
+
+        try {
+          const res = await fetch('./zhengdong_hf_pack.json', { cache: 'no-cache' });
+          if (res.ok) {
+            const pack = await res.json();
+            if (pack && pack.schema && pack.images && Array.isArray(pack.features)) {
+              await this.loadHFPack(pack);
+              return;
+            }
+          }
+        } catch (_) {}
+        this.loadZone(PRESETS.cbd.lat, PRESETS.cbd.lon, PRESETS.cbd.name);
+      }
+
+      /** 加载 Python + Hugging Face 生成的高精度数据包 */
+      async loadHFPack(pack) {
+        this.isPlaying = false;
+        this.selectedFeatureId = null;
+        this.currentPackId = pack.packId || null;
+        document.getElementById('complete-banner').classList.remove('show');
+
+        const g = pack.geo || {};
+        const lat = Number.isFinite(g.lat) ? g.lat : PRESETS.cbd.lat;
+        const lon = Number.isFinite(g.lon) ? g.lon : PRESETS.cbd.lon;
+        const zoom = g.zoom || 17;
+        const gridSize = g.gridSize || 5;
+        this.zoneName = pack.zoneName || '郑东新区 Hugging Face 解译测区';
+
+        document.getElementById('inp-lat').value = lat.toFixed(4);
+        document.getElementById('inp-lon').value = lon.toFixed(4);
+        document.getElementById('load-zone-title').textContent = `🤖 ${this.zoneName} · 加载 Hugging Face 大模型数据包`;
+        document.getElementById('loading-overlay').classList.remove('hidden');
+        setProgress('esri', 10); setProgress('dem', 10); setProgress('osm', 10);
+
+        this.geo = new GeoEngine(lat, lon, zoom, gridSize);
+        this.loader = new ZhengdongDataLoader(this.geo);
+        await this.loader.loadFromHFPack(pack);
+
+        document.getElementById('dsm-min-tick').textContent = `${Math.round(this.loader.minDSM)}m`;
+        document.getElementById('dsm-mid-tick').textContent = `${Math.round((this.loader.minDSM + this.loader.maxDSM) * 0.5)}m`;
+        document.getElementById('dsm-max-tick').textContent = `${Math.round(this.loader.maxDSM)}m`;
+        document.getElementById('lbl-dsm-source').textContent = this.loader.demLoaded ? 'AWS+HF DSM' : 'HF 合成DSM';
+        document.getElementById('tel-engine').textContent = `HF:DINO+SAM+Seg`;
+
+        this.engine.buildFlightPlan(this.geo, document.getElementById('sel-pattern').value, this.loader.features);
+        this.fitToView();
+        this.updatePanels();
+
+        document.getElementById('loading-overlay').classList.add('hidden');
+        this.isPlaying = true;
+        document.getElementById('btn-play').textContent = '⏸ 暂停';
+        showToast(`🤖 已载入 Hugging Face 大模型结果：共 ${this.loader.features.length} 个精准地物`);
+      }
+
+      /** 通用异步任务轮询器：实时同步 FastAPI 后台进度条与日志 */
+      async pollBackendJob(jobId) {
+        const stageMsg = document.getElementById('load-stage-msg');
+        while (true) {
+          const res = await fetch(`${this.apiBase}/api/jobs/${jobId}`, { cache: 'no-cache' });
+          if (!res.ok) throw new Error(`任务查询失败 HTTP ${res.status}`);
+          const job = await res.json();
+
+          if (job.progress) {
+            setProgress('esri', job.progress.esri || 0);
+            setProgress('dem', job.progress.dem || 0);
+            setProgress('osm', job.progress.osm || 0);
+          }
+          stageMsg.textContent = `[${job.elapsedSec || 0}s] ${job.message || '处理中...'}`;
+
+          if (job.status === 'completed' && job.packId) {
+            const packRes = await fetch(`${this.apiBase}/api/packs/${job.packId}`);
+            if (!packRes.ok) throw new Error('拉取推理成果数据包失败');
+            return await packRes.json();
+          }
+          if (job.status === 'failed') {
+            throw new Error(job.error || job.message || '后端推理失败');
+          }
+          await new Promise(r => setTimeout(r, 650));
+        }
+      }
+
+      /** 向全栈后端提交当前测区的异步 Hugging Face 推理任务 */
+      async callLocalHFServer() {
+        const lat = parseFloat(document.getElementById('inp-lat').value);
+        const lon = parseFloat(document.getElementById('inp-lon').value);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+          showToast('请输入有效的经纬度后再发起推理'); return;
+        }
+        if (!this.backendOnline) {
+          const ok = await this.detectBackend(document.getElementById('inp-api-base').value.trim());
+          if (!ok) {
+            showToast('未检测到全栈后端：请先运行 ./start.sh 或 python3 hf_aerogeosem_pipeline.py --serve --hf-mirror');
+            return;
+          }
+        }
+
+        const presetSel = document.getElementById('sel-preset');
+        const zoneLabel = presetSel.options[presetSel.selectedIndex]?.textContent.split('(')[0].trim() || '郑东新区测区';
+        const mode = document.getElementById('sel-hf-mode').value || 'all';
+        const useOsm = document.getElementById('chk-hf-osm').checked;
+
+        document.getElementById('studio-modal').style.display = 'none';
+        this.isPlaying = false;
+        document.getElementById('load-zone-title').textContent = `⚡ 全栈后端 Hugging Face 异步推理中 (${mode.toUpperCase()})`;
+        document.getElementById('load-stage-msg').textContent = '正在向后端提交推理任务...';
+        document.getElementById('loading-overlay').classList.remove('hidden');
+        setProgress('esri', 0); setProgress('dem', 0); setProgress('osm', 0);
+
+        try {
+          const res = await fetch(`${this.apiBase}/api/jobs/infer`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lat, lon, zoom: 17, zone_name: zoneLabel, mode, use_osm: useOsm }),
+          });
+          if (!res.ok) throw new Error(`提交任务失败 HTTP ${res.status}`);
+          const { jobId } = await res.json();
+          const pack = await this.pollBackendJob(jobId);
+          await this.loadHFPack(pack);
+        } catch (err) {
+          document.getElementById('loading-overlay').classList.add('hidden');
+          this.isPlaying = true;
+          showToast(`后端推理异常: ${err.message}`);
+        }
+      }
+
+      /** 上传本地真实无人机正射图到后端直接执行 HF 分割与 DSM 构建 */
+      async uploadLocalOrthoToHF() {
+        const fileInp = document.getElementById('inp-uav-upload');
+        const file = fileInp.files && fileInp.files[0];
+        if (!file) { showToast('请先选择一张本地无人机正射航片 (JPG/PNG/TIF)'); return; }
+        if (!this.backendOnline) {
+          const ok = await this.detectBackend(document.getElementById('inp-api-base').value.trim());
+          if (!ok) { showToast('上传航片推理需要连接本地全栈后端'); return; }
+        }
+
+        const lat = parseFloat(document.getElementById('inp-lat').value) || PRESETS.cbd.lat;
+        const lon = parseFloat(document.getElementById('inp-lon').value) || PRESETS.cbd.lon;
+        const zoneName = document.getElementById('inp-uav-name').value.trim() || file.name;
+        const mode = document.getElementById('sel-hf-mode').value || 'all';
+
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('lat', String(lat));
+        fd.append('lon', String(lon));
+        fd.append('zone_name', zoneName);
+        fd.append('mode', mode);
+
+        document.getElementById('studio-modal').style.display = 'none';
+        this.isPlaying = false;
+        document.getElementById('load-zone-title').textContent = `📤 上传真实航片并执行 Hugging Face 分割: ${file.name}`;
+        document.getElementById('load-stage-msg').textContent = '正在上传正射影像到后端...';
+        document.getElementById('loading-overlay').classList.remove('hidden');
+        setProgress('esri', 15); setProgress('dem', 0); setProgress('osm', 0);
+
+        try {
+          const res = await fetch(`${this.apiBase}/api/jobs/upload`, { method: 'POST', body: fd });
+          if (!res.ok) throw new Error(`上传失败 HTTP ${res.status}`);
+          const { jobId } = await res.json();
+          const pack = await this.pollBackendJob(jobId);
+          await this.loadHFPack(pack);
+        } catch (err) {
+          document.getElementById('loading-overlay').classList.add('hidden');
+          this.isPlaying = true;
+          showToast(`航片推理异常: ${err.message}`);
+        }
+      }
+
+      /** 刷新工程台历史成果库列表 */
+      async refreshBackendHistory() {
+        const box = document.getElementById('studio-history-list');
+        if (!this.backendOnline) {
+          box.innerHTML = '<div style="color:var(--text-dim); text-align:center; padding:12px;">后端未连接，无法读取 ./data/packs/ 历史成果</div>';
+          return;
+        }
+        try {
+          const res = await fetch(`${this.apiBase}/api/history`, { cache: 'no-cache' });
+          const data = await res.json();
+          const items = data.items || [];
+          if (items.length === 0) {
+            box.innerHTML = '<div style="color:var(--text-dim); text-align:center; padding:12px;">暂无缓存成果，点击上方「⚡ 立即对当前测区跑推理」生成第一份大模型成果</div>';
+            return;
+          }
+          box.innerHTML = items.map(it => `
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border-radius:6px; background:rgba(15,23,42,0.85); border:1px solid rgba(51,65,85,0.7);">
+              <div>
+                <div style="font-weight:700; color:#f8fafc;">${it.zoneName} <span style="font-family:var(--font-mono); color:var(--cyan-hi); font-weight:400;">(${it.featureCount} 目标 · ${it.sizeMB} MB)</span></div>
+                <div style="font-size:10px; color:var(--text-dim); font-family:var(--font-mono);">${it.generatedAt} · ${it.summary}</div>
+              </div>
+              <button class="btn btn-emerald btn-load-hist" data-pid="${it.packId}">载入演示</button>
+            </div>
+          `).join('');
+          box.querySelectorAll('.btn-load-hist').forEach(btn => {
+            btn.onclick = async () => {
+              document.getElementById('studio-modal').style.display = 'none';
+              try {
+                const pRes = await fetch(`${this.apiBase}/api/packs/${btn.dataset.pid}`);
+                if (!pRes.ok) throw new Error('载入失败');
+                await this.loadHFPack(await pRes.json());
+              } catch (e) {
+                showToast(`载入历史成果失败: ${e.message}`);
+              }
+            };
+          });
+        } catch (_) {
+          box.innerHTML = '<div style="color:#f87171; text-align:center; padding:12px;">读取历史成果失败</div>';
+        }
+      }
+
+      /** 调用后端一键构建 ./dist/ 静态目录（用于推送到 github.io） */
+      async exportStaticBundle() {
+        if (!this.backendOnline) { showToast('请先启动本地全栈后端再执行静态打包'); return; }
+        try {
+          const res = await fetch(`${this.apiBase}/api/export-static`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pack_id: this.currentPackId }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || '导出失败');
+          showToast(`📦 已打包至 ${data.distDir}，直接推送即可部署 github.io！`);
+        } catch (err) {
+          showToast(`静态导出失败: ${err.message}`);
+        }
       }
 
       initCategoryChips() {
@@ -2148,6 +2967,7 @@
         const showMask = document.getElementById('chk-mask').checked;
         const showBbox = document.getElementById('chk-bbox').checked;
         const showContour = document.getElementById('chk-contour').checked;
+        const showDsmMix = document.getElementById('chk-dsm-mix').checked;
         const blindScan = document.getElementById('chk-blind').checked;
 
         ctx.save();
@@ -2160,7 +2980,9 @@
           ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
         } else {
           ctx.save();
-          ctx.filter = 'brightness(0.38) saturate(0.32)';
+          ctx.filter = this.viewMode === 'dsm'
+            ? 'brightness(0.24) saturate(0.18)'
+            : 'brightness(0.38) saturate(0.32)';
           ctx.drawImage(this.loader.masterOrthoCanvas, 0, 0);
           ctx.restore();
         }
@@ -2168,9 +2990,16 @@
         // 2. 已拼接正射 DOM / DSM 成果层
         if (this.viewMode === 'dom' || this.viewMode === 'dom_seg') {
           ctx.drawImage(this.engine.stitchedDOM, 0, 0);
+          if (showDsmMix) {
+            ctx.save();
+            ctx.globalAlpha = 0.48;
+            ctx.drawImage(this.engine.stitchedDSM, 0, 0);
+            ctx.restore();
+            if (showContour) this.drawContours(ctx, false);
+          }
         } else if (this.viewMode === 'dsm') {
           ctx.drawImage(this.engine.stitchedDSM, 0, 0);
-          if (showContour) this.drawContours(ctx);
+          if (showContour) this.drawContours(ctx, true);
         } else if (this.viewMode === 'swipe') {
           const splitMapX = (W * this.swipeRatio - this.view.x) / this.view.scale;
           ctx.save();
@@ -2180,7 +3009,7 @@
           ctx.save();
           ctx.beginPath(); ctx.rect(Math.max(0, splitMapX), 0, CANVAS_SIZE, CANVAS_SIZE); ctx.clip();
           ctx.drawImage(this.engine.stitchedDSM, 0, 0);
-          if (showContour) this.drawContours(ctx);
+          if (showContour) this.drawContours(ctx, true);
           ctx.restore();
         }
 
@@ -2203,23 +3032,30 @@
             ctx.strokeRect(-kf.lPx * 0.5, -kf.wPx * 0.5, kf.lPx, kf.wPx);
             ctx.restore();
           }
-          // 高亮相邻航带的 60% 旁向重叠区
           if (this.engine.activeSidelapBand) {
             const b = this.engine.activeSidelapBand;
             ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
             ctx.strokeStyle = '#34d399';
-            ctx.lineWidth = 1.8 / this.view.scale;
+            ctx.lineWidth = 1.6 / this.view.scale;
             ctx.fillRect(b.x, b.y, b.w, b.h);
             ctx.strokeRect(b.x, b.y, b.w, b.h);
-            ctx.fillStyle = '#a7f3d0';
-            ctx.font = `bold ${Math.max(10, 12 / this.view.scale)}px monospace`;
-            ctx.fillText(`旁向重叠 ${Math.round(this.engine.sidelap * 100)}%`, b.x + 6 / this.view.scale, b.y + 18 / this.view.scale);
+            ctx.fillStyle = '#6ee7b7';
+            ctx.font = `bold ${10 / this.view.scale}px monospace`;
+            ctx.fillText(`旁向重叠 ${Math.round(this.engine.sidelap * 100)}%`, b.x + 4 / this.view.scale, b.y + 13 / this.view.scale);
           }
         }
 
-        // 5. 地物分割掩码与角标识别框
+        // 5. 地物分割掩码与角标识别框（卷帘模式下仅叠加在左侧 DOM 区域，右侧保留纯净 DSM）
         if ((this.viewMode === 'dom_seg' || this.viewMode === 'swipe') && (showMask || showBbox)) {
-          this.drawSemanticOverlays(ctx, showMask, showBbox);
+          if (this.viewMode === 'swipe') {
+            const splitMapX = (W * this.swipeRatio - this.view.x) / this.view.scale;
+            ctx.save();
+            ctx.beginPath(); ctx.rect(0, 0, Math.max(0, splitMapX), CANVAS_SIZE); ctx.clip();
+            this.drawSemanticOverlays(ctx, showMask, showBbox);
+            ctx.restore();
+          } else {
+            this.drawSemanticOverlays(ctx, showMask, showBbox);
+          }
         }
 
         // 6. 重叠区同名连接点 (Tie Points) 匹配线
@@ -2244,7 +3080,6 @@
           ctx.stroke();
           ctx.setLineDash([]);
 
-          ctx.fillStyle = 'rgba(250, 204, 21, 0.75)';
           const pr = 2.2 / this.view.scale;
           for (let i = 0; i < this.engine.exposures.length; i++) {
             const ep = this.engine.exposures[i];
@@ -2256,32 +3091,74 @@
         // 8. 无人机当前像幅框与四旋翼图标
         const u = this.engine.uav;
         const m = this.engine.getCameraMetrics(this.geo);
+        const invS = 1 / this.view.scale;
         ctx.save();
         ctx.translate(u.x, u.y);
         ctx.rotate(u.yaw);
-        ctx.strokeStyle = this.engine.flashAlpha > 0.2 ? '#34d399' : '#38bdf8';
-        ctx.lineWidth = 2.2 / this.view.scale;
+
+        // 当前 4:3 扫描像幅框与曝光快门闪光
+        ctx.strokeStyle = this.engine.flashAlpha > 0.1 ? '#34d399' : '#38bdf8';
+        ctx.lineWidth = 2.0 * invS;
+        ctx.fillStyle = this.engine.flashAlpha > 0.1
+          ? `rgba(52, 211, 153, ${0.18 * this.engine.flashAlpha})`
+          : 'rgba(56, 189, 248, 0.08)';
+        ctx.fillRect(-m.lPx * 0.5, -m.wPx * 0.5, m.lPx, m.wPx);
         ctx.strokeRect(-m.lPx * 0.5, -m.wPx * 0.5, m.lPx, m.wPx);
 
-        const us = 11 / this.view.scale;
-        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2 / this.view.scale;
-        ctx.beginPath(); ctx.moveTo(-us, -us); ctx.lineTo(us, us); ctx.moveTo(us, -us); ctx.lineTo(-us, us); ctx.stroke();
-        ctx.fillStyle = '#06b6d4'; ctx.beginPath(); ctx.arc(0, 0, us * 0.46, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.moveTo(us * 1.15, 0); ctx.lineTo(us * 0.4, -us * 0.4); ctx.lineTo(us * 0.4, us * 0.4); ctx.closePath(); ctx.fill();
+        // 四旋翼无人机本体绘制
+        const arm = 11 * invS;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2.2 * invS;
+        ctx.beginPath();
+        ctx.moveTo(-arm, -arm); ctx.lineTo(arm, arm);
+        ctx.moveTo(-arm, arm); ctx.lineTo(arm, -arm);
+        ctx.stroke();
+
+        const rotR = 5.2 * invS;
+        const arms = [[-arm, -arm], [arm, -arm], [-arm, arm], [arm, arm]];
+        for (const [ax, ay] of arms) {
+          ctx.beginPath(); ctx.arc(ax, ay, rotR, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.32)'; ctx.fill();
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.2 * invS; ctx.stroke();
+        }
+        // 机头朝向箭头 (+X)
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(10 * invS, 0);
+        ctx.lineTo(-5 * invS, -4.5 * invS);
+        ctx.lineTo(-5 * invS, 4.5 * invS);
+        ctx.closePath();
+        ctx.fill();
         ctx.restore();
+
+        // 测区外边框
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
+        ctx.lineWidth = 1.5 * invS;
+        ctx.strokeRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
         ctx.restore();
       }
 
-      drawContours(ctx) {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-        ctx.lineWidth = 1 / this.view.scale;
+      drawContours(ctx, showHeightLabels = true) {
+        ctx.drawImage(this.engine.stitchedContour, 0, 0);
+
+        if (!showHeightLabels) return;
+        const invS = 1 / this.view.scale;
+        const fs = Math.max(9, 10 * invS);
+        ctx.font = `bold ${fs}px monospace`;
+        ctx.textAlign = 'center';
         for (const f of this.loader.features) {
-          if (!f.detected || f.category !== 'building') continue;
-          ctx.beginPath();
-          f.polygon.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-          ctx.closePath(); ctx.stroke();
+          if (!f.detected || f.category !== 'building' || f.relHeight < 15) continue;
+          if (f.areaM2 < 450 && this.view.scale < 1.1) continue;
+          const lbl = `${Math.round(f.relHeight)}m`;
+          const tw = ctx.measureText(lbl).width + 6 * invS;
+          const th = fs + 4 * invS;
+          ctx.fillStyle = 'rgba(7, 11, 20, 0.72)';
+          ctx.fillRect(f.cx - tw * 0.5, f.cy - th * 0.5, tw, th);
+          ctx.fillStyle = f.relHeight >= 50 ? '#fef08a' : '#e2e8f0';
+          ctx.fillText(lbl, f.cx, f.cy + fs * 0.34);
         }
+        ctx.textAlign = 'left';
       }
 
       drawSemanticOverlays(ctx, showMask, showBbox) {
@@ -2292,9 +3169,12 @@
           const isHi = (f.id === this.selectedFeatureId || f.id === this.hoveredFeatureId);
 
           if (showMask) {
-            ctx.fillStyle = isHi ? hexToRgba(cfg.color, Math.min(0.72, this.maskAlpha + 0.25)) : hexToRgba(cfg.color, this.maskAlpha);
+            const fillAlpha = f.category === 'road'
+              ? Math.min(0.65, this.maskAlpha + 0.12)
+              : this.maskAlpha;
+            ctx.fillStyle = isHi ? hexToRgba(cfg.color, Math.min(0.75, fillAlpha + 0.22)) : hexToRgba(cfg.color, fillAlpha);
             ctx.strokeStyle = isHi ? '#ffffff' : cfg.color;
-            ctx.lineWidth = (isHi ? 3.0 : 1.5) * invS;
+            ctx.lineWidth = (isHi ? 3.0 : (f.category === 'road' ? 1.8 : 1.5)) * invS;
             ctx.beginPath();
             f.polygon.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
             ctx.closePath();
@@ -2303,43 +3183,53 @@
           }
 
           if (showBbox) {
-            // 精致角标式识别框（不遮挡屋顶纹理）
-            const cLen = Math.min(10 * invS, (f.maxX - f.minX) * 0.25, (f.maxY - f.minY) * 0.25);
+            const bw = f.maxX - f.minX, bh = f.maxY - f.minY;
+            if (!isHi && bw * this.view.scale < 14 && bh * this.view.scale < 14) continue;
+
+            const corner = Math.min(10 * invS, bw * 0.28, bh * 0.28);
             ctx.strokeStyle = isHi ? '#ffffff' : cfg.color;
-            ctx.lineWidth = (isHi ? 2.4 : 1.3) * invS;
+            ctx.lineWidth = (isHi ? 2.4 : 1.4) * invS;
             ctx.beginPath();
-            ctx.moveTo(f.minX, f.minY + cLen); ctx.lineTo(f.minX, f.minY); ctx.lineTo(f.minX + cLen, f.minY);
-            ctx.moveTo(f.maxX - cLen, f.minY); ctx.lineTo(f.maxX, f.minY); ctx.lineTo(f.maxX, f.minY + cLen);
-            ctx.moveTo(f.minX, f.maxY - cLen); ctx.lineTo(f.minX, f.maxY); ctx.lineTo(f.minX + cLen, f.maxY);
-            ctx.moveTo(f.maxX - cLen, f.maxY); ctx.lineTo(f.maxX, f.maxY); ctx.lineTo(f.maxX, f.maxY - cLen);
+            // 左上角标
+            ctx.moveTo(f.minX, f.minY + corner); ctx.lineTo(f.minX, f.minY); ctx.lineTo(f.minX + corner, f.minY);
+            // 右上角标
+            ctx.moveTo(f.maxX - corner, f.minY); ctx.lineTo(f.maxX, f.minY); ctx.lineTo(f.maxX, f.minY + corner);
+            // 右下角标
+            ctx.moveTo(f.maxX, f.maxY - corner); ctx.lineTo(f.maxX, f.maxY); ctx.lineTo(f.maxX - corner, f.maxY);
+            // 左下角标
+            ctx.moveTo(f.minX + corner, f.maxY); ctx.lineTo(f.minX, f.maxY); ctx.lineTo(f.minX, f.maxY - corner);
             ctx.stroke();
 
-            if (isHi || this.view.scale > 0.85 || f.areaM2 > 2200) {
-              const txt = `${cfg.label} ${(f.confidence * 100).toFixed(0)}%`;
-              const fs = Math.max(8.5, 9.5 * invS);
+            if (isHi || (bw * this.view.scale > 38 && bh * this.view.scale > 22)) {
+              const tag = `${cfg.label.slice(0, 2)} ${(f.confidence * 100).toFixed(0)}%`;
+              const fs = 9.5 * invS;
               ctx.font = `bold ${fs}px sans-serif`;
-              const tw = ctx.measureText(txt).width + 6 * invS;
-              const th = fs + 5 * invS;
-              ctx.fillStyle = 'rgba(11, 18, 33, 0.86)';
+              const tw = ctx.measureText(tag).width + 6 * invS;
+              const th = fs + 4 * invS;
+              ctx.fillStyle = isHi ? '#0284c7' : 'rgba(7, 11, 20, 0.80)';
               ctx.fillRect(f.minX, f.minY - th, tw, th);
-              ctx.fillStyle = cfg.color;
-              ctx.fillText(txt, f.minX + 3 * invS, f.minY - 3 * invS);
+              ctx.fillStyle = '#fff';
+              ctx.fillText(tag, f.minX + 3 * invS, f.minY - 3 * invS);
             }
           }
         }
       }
 
-      /* -------------------- 右侧实时 4:3 下视相机 -------------------- */
+      /* -------------------- 右侧实时 4:3 下视 RGB 与同步 DSM 双视窗 -------------------- */
       renderNadirCamera() {
         const ctx = this.nadirCtx;
+        const dCtx = this.nadirDsmCtx;
         const W = this.nadirCanvas.width, H = this.nadirCanvas.height;
         ctx.fillStyle = '#020617';
         ctx.fillRect(0, 0, W, H);
+        dCtx.fillStyle = '#020617';
+        dCtx.fillRect(0, 0, W, H);
         if (!this.loader) return;
 
         const u = this.engine.uav;
         const m = this.engine.getCameraMetrics(this.geo);
 
+        // 1. 左侧：机载实时 4:3 下视 RGB 影像
         ctx.save();
         ctx.translate(W * 0.5, H * 0.5);
         ctx.scale(W / m.wPx, H / m.lPx);
@@ -2349,7 +3239,7 @@
         ctx.restore();
 
         // 标注 60% 旁向重叠边界辅助线
-        ctx.strokeStyle = 'rgba(16, 185, 129, 0.75)';
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.78)';
         ctx.setLineDash([4, 4]);
         ctx.lineWidth = 1.2;
         const ovX = W * this.engine.sidelap;
@@ -2360,15 +3250,40 @@
 
         if (this.engine.flashAlpha > 0.05) {
           ctx.strokeStyle = `rgba(52, 211, 153, ${this.engine.flashAlpha})`;
-          ctx.lineWidth = 4;
+          ctx.lineWidth = 3.5;
           ctx.strokeRect(2, 2, W - 4, H - 4);
         }
 
-        ctx.fillStyle = 'rgba(11, 18, 33, 0.8)';
-        ctx.fillRect(0, H - 20, W, 20);
+        ctx.fillStyle = 'rgba(11, 18, 33, 0.84)';
+        ctx.fillRect(0, H - 18, W, 18);
         ctx.fillStyle = '#67e8f9';
-        ctx.font = '10px monospace';
-        ctx.fillText(`AGL:${this.engine.altAGL}m | 旁向重叠:${Math.round(this.engine.sidelap*100)}% | EXP#${this.engine.capturedKFs.length}`, 7, H - 6);
+        ctx.font = '9.5px monospace';
+        ctx.fillText(`AGL:${this.engine.altAGL}m 重叠:${Math.round(this.engine.sidelap * 100)}% #${this.engine.capturedKFs.length}`, 5, H - 5);
+
+        // 2. 右侧：实时同步 DSM 数字表面模型视窗
+        dCtx.save();
+        dCtx.translate(W * 0.5, H * 0.5);
+        dCtx.scale(W / m.wPx, H / m.lPx);
+        dCtx.rotate(-(u.yaw - Math.PI * 0.5));
+        dCtx.translate(-u.x, -u.y);
+        dCtx.drawImage(this.loader.masterDSMCanvas, 0, 0);
+        dCtx.drawImage(this.loader.masterContourCanvas, 0, 0);
+        dCtx.restore();
+
+        const curH = this.loader.getDSMAtPx(u.x, u.y);
+        const relH = Math.max(0, curH - this.loader.baseElevation);
+        dCtx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        dCtx.lineWidth = 1;
+        dCtx.beginPath();
+        dCtx.moveTo(W * 0.5 - 8, H * 0.5); dCtx.lineTo(W * 0.5 + 8, H * 0.5);
+        dCtx.moveTo(W * 0.5, H * 0.5 - 8); dCtx.lineTo(W * 0.5, H * 0.5 + 8);
+        dCtx.stroke();
+
+        dCtx.fillStyle = 'rgba(11, 18, 33, 0.84)';
+        dCtx.fillRect(0, H - 18, W, 18);
+        dCtx.fillStyle = '#6ee7b7';
+        dCtx.font = '9.5px monospace';
+        dCtx.fillText(`DSM:${curH.toFixed(1)}m (+${relH.toFixed(1)}m)`, 5, H - 5);
       }
 
       /* -------------------- 遥测与地物面板刷新 -------------------- */
@@ -2435,7 +3350,9 @@
         const sorted = [...dets].sort((a, b) => b.areaM2 - a.areaM2);
         tbody.innerHTML = sorted.slice(0, 60).map(f => {
           const cfg = CATEGORIES[f.category];
-          const srcShort = f.source.includes('OSM') ? 'OSM融合' : '像素CV';
+          const srcShort = f.source.includes('DINO') ? 'HF:SAM'
+            : (f.source.includes('SegFormer') ? 'HF:Seg'
+            : (f.source.includes('OSM') ? 'OSM融合' : '像素CV'));
           return `
             <tr data-id="${f.id}" class="${f.id === this.selectedFeatureId ? 'selected' : ''}">
               <td><span class="dot" style="background:${cfg.color};"></span>${f.id}</td>
@@ -2480,7 +3397,7 @@
       exportCSV() {
         const dets = this.getFilteredDetected();
         const header = '编号,地物类别,名称,纬度,经度,投影面积(m2),DSM高程(m),估算高度(m),置信度,提取方式\n';
-        const rows = dets.map(f => `${f.id},${CATEGORIES[f.category].label},"${f.name}",${f.lat.toFixed(6)},${f.lon.toFixed(6)},${f.areaM2.toFixed(1)},${f.meanDSM.toFixed(2)},${Math.max(0, f.relHeight).toFixed(1)},${(f.confidence*100).toFixed(1)}%,${f.source}`).join('\n');
+        const rows = dets.map(f => `${f.id},${CATEGORIES[f.category].label},"${f.name}",${f.lat.toFixed(6)},${f.lon.toFixed(6)},${f.areaM2.toFixed(1)},${f.meanDSM.toFixed(2)},${Math.max(0, f.relHeight).toFixed(1)},${(f.confidence * 100).toFixed(1)}%,${f.source}`).join('\n');
         const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a'); a.href = url; a.download = `AeroGeoSem_郑东新区_地物统计_${Date.now()}.csv`; a.click();
@@ -2517,9 +3434,9 @@
         document.getElementById('rpt-zone-name').textContent = this.zoneName;
         document.getElementById('rpt-bbox').textContent = `${this.geo.southLat.toFixed(4)}°~${this.geo.northLat.toFixed(4)}°N, ${this.geo.westLon.toFixed(4)}°~${this.geo.eastLon.toFixed(4)}°E`;
         document.getElementById('rpt-flight-param').textContent = `AGL ${this.engine.altAGL}m / ${this.engine.flightSpeedMps}m/s / GSD ${m.gsdCm.toFixed(1)} cm/px`;
-        document.getElementById('rpt-overlap-param').textContent = `旁向 ${Math.round(this.engine.sidelap*100)}% / 航向 ${Math.round(this.engine.frontlap*100)}%`;
+        document.getElementById('rpt-overlap-param').textContent = `旁向 ${Math.round(this.engine.sidelap * 100)}% / 航向 ${Math.round(this.engine.frontlap * 100)}%`;
         document.getElementById('rpt-exp-param').textContent = `${this.engine.capturedKFs.length} 张 / 间距 ${m.spacingM.toFixed(1)}m`;
-        document.getElementById('rpt-engine-stat').textContent = `OSM融合 ${this.loader.osmCount} + 卫星CV ${this.loader.cvCount}`;
+        document.getElementById('rpt-engine-stat').textContent = this.loader.engineSummary || `OSM融合 ${this.loader.osmCount} + 卫星CV ${this.loader.cvCount}`;
 
         document.getElementById('kpi-area').textContent = `${(stitchedAreaM2 / 10000).toFixed(2)} 公顷`;
         document.getElementById('kpi-count').textContent = `${dets.length} 个`;
@@ -2540,13 +3457,14 @@
 
         const totalDetArea = Math.max(1, Object.values(stats).reduce((s, x) => s + x.area, 0));
         const bldPct = (stats.building.area / totalDetArea * 100).toFixed(1);
+        const roadPct = (stats.road.area / totalDetArea * 100).toFixed(1);
         const ecoPct = ((stats.water.area + stats.vegetation.area) / totalDetArea * 100).toFixed(1);
         const highRise = dets.filter(f => f.category === 'building' && f.relHeight >= 50).length;
 
         document.getElementById('rpt-analysis-text').innerHTML = `
-          <p><strong>1. 航测重叠度与建图质量评估：</strong>本次航飞严格执行 <strong>${Math.round(this.engine.sidelap*100)}% 旁向重叠度</strong>（航线间距 ${m.spacingM.toFixed(1)} m）与 <strong>${Math.round(this.engine.frontlap*100)}% 航向重叠度</strong>（曝光基线 ${m.baselineM.toFixed(1)} m），共采集有效像片 ${this.engine.capturedKFs.length} 张，覆盖率 ${cov.toFixed(1)}%，相邻航带同名连接点匹配稳定，DOM/DSM 拼接无明显几何拉花。</p>
-          <p><strong>2. 真实建筑密度与高层分布：</strong>通过 OSM 屋顶 Sobel 边缘吸附与卫星底图像素 CV 提取融合，共精准提取真实建筑 <strong>${stats.building.cnt} 栋</strong>，投影面积占比 <strong>${bldPct}%</strong>，其中 50 m 以上高层建筑 ${highRise} 栋，最高建筑估算高度 <strong>${maxH.toFixed(1)} m</strong>。</p>
-          <p><strong>3. 蓝绿生态空间评估：</strong>测区识别水体水域面积 ${Math.round(stats.water.area).toLocaleString()} ㎡，生态绿地面积 ${Math.round(stats.vegetation.area).toLocaleString()} ㎡，蓝绿生态综合占比达 <strong>${ecoPct}%</strong>，平均 DSM 高程 ${meanDSM.toFixed(1)} m ASL，综合识别置信度 ${(avgConf*100).toFixed(1)}%。</p>
+          <p><strong>1. 航测重叠度与建图质量评估：</strong>本次航飞严格执行 <strong>${Math.round(this.engine.sidelap * 100)}% 旁向重叠度</strong>（航线间距 ${m.spacingM.toFixed(1)} m）与 <strong>${Math.round(this.engine.frontlap * 100)}% 航向重叠度</strong>（曝光基线 ${m.baselineM.toFixed(1)} m），共采集有效像片 ${this.engine.capturedKFs.length} 张，覆盖率 ${cov.toFixed(1)}%，相邻航带同名连接点匹配稳定，DOM/DSM 拼接无明显几何拉花。</p>
+          <p><strong>2. 建筑密度与城市道路格局：</strong>通过 OSM 屋顶 Sobel 边缘吸附、跨界路网裁剪切片与卫星底图像素 CV 提取融合，共精准提取真实建筑 <strong>${stats.building.cnt} 栋</strong>（占比 ${bldPct}%，其中 50 m 以上高层 ${highRise} 栋，最高估算高度 ${maxH.toFixed(1)} m），城市道路片段 <strong>${stats.road.cnt} 段</strong>（投影占比 ${roadPct}%）。</p>
+          <p><strong>3. 蓝绿生态与高程特征：</strong>测区识别水体水域面积 ${Math.round(stats.water.area).toLocaleString()} ㎡，生态绿地面积 ${Math.round(stats.vegetation.area).toLocaleString()} ㎡，蓝绿生态综合占比达 <strong>${ecoPct}%</strong>，平均 DSM 高程 ${meanDSM.toFixed(1)} m ASL，综合识别置信度 ${(avgConf * 100).toFixed(1)}%。</p>
         `;
 
         const top20 = [...dets].sort((a, b) => b.areaM2 - a.areaM2).slice(0, 20);
@@ -2557,7 +3475,7 @@
             <td style="font-family:monospace;">${f.lat.toFixed(5)}°N, ${f.lon.toFixed(5)}°E</td>
             <td style="font-family:monospace;">${Math.round(f.areaM2).toLocaleString()}</td>
             <td style="font-family:monospace;">${f.meanDSM.toFixed(1)}m / ${Math.max(0, f.relHeight).toFixed(1)}m</td>
-            <td style="font-family:monospace; color:#0369a1; font-weight:700;">${(f.confidence*100).toFixed(1)}%</td>
+            <td style="font-family:monospace; color:#0369a1; font-weight:700;">${(f.confidence * 100).toFixed(1)}%</td>
             <td>${f.source}</td>
           </tr>`).join('');
 
@@ -2573,6 +3491,7 @@
         ctx.save(); ctx.scale(s, s);
         if (type === 'dsm') {
           ctx.drawImage(this.engine.stitchedDSM, 0, 0);
+          ctx.drawImage(this.engine.stitchedContour, 0, 0);
         } else {
           ctx.drawImage(this.engine.stitchedDOM, 0, 0);
           for (const f of this.getFilteredDetected()) {
@@ -2703,7 +3622,7 @@
         const { justCompleted } = this.engine.stepToNextExposure(this.loader, this.confThresh);
         if (justCompleted) {
           document.getElementById('complete-banner').classList.add('show');
-          showToast('60%旁向重叠航飞与真实建筑识别已 100% 完成！');
+          showToast('60%旁向重叠航飞与真实地物识别已 100% 完成！');
         }
         this.updatePanels();
       }
@@ -2733,6 +3652,43 @@
           this.loadZone(lat, lon, '郑东新区自定义测区');
         };
 
+        document.getElementById('btn-import-hf').onclick = () => document.getElementById('inp-hf-file').click();
+        document.getElementById('inp-hf-file').onchange = async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const text = await file.text();
+            const pack = JSON.parse(text);
+            if (!pack || !pack.images || !Array.isArray(pack.features)) {
+              showToast('文件格式不匹配：请导入 hf_aerogeosem_pipeline.py 生成的 JSON 数据包');
+              return;
+            }
+            await this.loadHFPack(pack);
+          } catch (_) {
+            showToast('解析 Hugging Face JSON 数据包失败');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        document.getElementById('btn-call-hf').onclick = () => this.callLocalHFServer();
+        document.getElementById('btn-open-studio').onclick = async () => {
+          document.getElementById('studio-modal').style.display = 'flex';
+          await this.detectBackend(document.getElementById('inp-api-base').value.trim());
+          await this.refreshBackendHistory();
+        };
+        document.getElementById('btn-close-studio').onclick = () => {
+          document.getElementById('studio-modal').style.display = 'none';
+        };
+        document.getElementById('btn-ping-backend').onclick = async () => {
+          const ok = await this.detectBackend(document.getElementById('inp-api-base').value.trim());
+          showToast(ok ? '已成功连接全栈后端服务' : '未能连接到指定后端地址');
+          await this.refreshBackendHistory();
+        };
+        document.getElementById('btn-studio-run-infer').onclick = () => this.callLocalHFServer();
+        document.getElementById('btn-uav-upload-run').onclick = () => this.uploadLocalOrthoToHF();
+        document.getElementById('btn-refresh-history').onclick = () => this.refreshBackendHistory();
+        document.getElementById('btn-export-static').onclick = () => this.exportStaticBundle();
+
         document.getElementById('btn-play').onclick = (e) => {
           this.isPlaying = !this.isPlaying;
           e.target.textContent = this.isPlaying ? '⏸ 暂停' : '▶ 继续';
@@ -2742,14 +3698,12 @@
         document.getElementById('sel-pattern').onchange = () => this.rebuildPlan();
         document.getElementById('btn-fit').onclick = () => this.fitToView();
 
-        // 真实航速与仿真倍速实时调节（不重置航飞）
         document.getElementById('sld-flight-speed').oninput = (e) => this.setFlightSpeed(parseFloat(e.target.value));
         document.getElementById('sld-sim-mult').oninput = (e) => this.setSimMultiplier(parseFloat(e.target.value));
         document.querySelectorAll('.speed-pill[data-mult]').forEach(btn => {
           btn.onclick = () => this.setSimMultiplier(parseFloat(btn.dataset.mult));
         });
 
-        // 键盘快捷键: Space 暂停/继续, [ 减速, ] 加速
         window.addEventListener('keydown', (e) => {
           const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
           if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
@@ -2768,7 +3722,6 @@
           }
         });
 
-        // 航高、60%旁向重叠、75%航向重叠、掩码透明度滑块
         document.getElementById('sld-alt').oninput = (e) => {
           this.engine.altAGL = parseFloat(e.target.value);
           document.getElementById('lbl-alt').textContent = `${this.engine.altAGL}m`;
@@ -2898,8 +3851,17 @@
 
       hitTestFeature(mx, my) {
         if (!this.loader) return null;
-        for (const f of this.getFilteredDetected()) {
-          if (mx >= f.minX && mx <= f.maxX && my >= f.minY && my <= f.maxY) return f;
+        const dets = this.getFilteredDetected();
+        // 优先精确命中多边形内部，且优先返回面积较小的目标（如建筑/道路/车辆优先于大块绿地）
+        const hits = [];
+        for (const f of dets) {
+          if (mx >= f.minX && mx <= f.maxX && my >= f.minY && my <= f.maxY) {
+            if (pointInPolygon(mx, my, f.polygon)) hits.push(f);
+          }
+        }
+        if (hits.length > 0) {
+          hits.sort((a, b) => a.areaM2 - b.areaM2);
+          return hits[0];
         }
         return null;
       }
@@ -2915,7 +3877,7 @@
             this.isPlaying = false;
             document.getElementById('btn-play').textContent = '▶ 继续';
             document.getElementById('complete-banner').classList.add('show');
-            showToast('60%旁向重叠航飞与真实建筑识别已 100% 完成！');
+            showToast('60%旁向重叠航飞与真实地物识别已 100% 完成！');
           }
           if (kfTriggered || now - this.lastUIUpdate > 450) {
             this.lastUIUpdate = now;
