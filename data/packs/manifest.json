@@ -1,0 +1,134 @@
+[
+  {
+    "packId": "pack_20261217_104653_a13f59",
+    "zoneName": "郑东新区 CBD 如意湖核心区",
+    "generatedAt": "2026-12-17 10:46:50",
+    "elapsedSec": 46.81,
+    "lat": 34.7735,
+    "lon": 113.722,
+    "featureCount": 57,
+    "summary": "超精细航拍解译 z=17 (OSM:0 / YOLO11L-OBB:10 / LoveDA:47 / SAM2.1精修:26)",
+    "sizeMB": 2.11
+  },
+  {
+    "packId": "pack_20261210_204322_d16d17",
+    "zoneName": "郑东新区 龙子湖智慧岛",
+    "generatedAt": "2026-12-10 20:43:22",
+    "elapsedSec": 16.23,
+    "lat": 34.79633,
+    "lon": 113.80257,
+    "featureCount": 23,
+    "summary": "超精细航拍解译 z=19 (OSM:0 / YOLO11L-OBB:3 / LoveDA:20)",
+    "sizeMB": 1.37
+  },
+  {
+    "packId": "pack_20261210_204047_8a071b",
+    "zoneName": "郑东新区 龙子湖智慧岛",
+    "generatedAt": "2026-12-10 20:40:47",
+    "elapsedSec": 11.63,
+    "lat": 34.7965,
+    "lon": 113.8025,
+    "featureCount": 26,
+    "summary": "超精细航拍解译 z=18 (OSM:0 / YOLO11X-OBB:4 / LoveDA:22 / SAM2.1精修:16)",
+    "sizeMB": 1.64
+  },
+  {
+    "packId": "pack_20261210_203711_477b9b",
+    "zoneName": "郑东新区 龙子湖智慧岛",
+    "generatedAt": "2026-12-10 20:37:09",
+    "elapsedSec": 259.84,
+    "lat": 34.79689,
+    "lon": 113.80325,
+    "featureCount": 58,
+    "summary": "超精细航拍解译 z=17 (OSM:0 / YOLO11X-OBB:8 / LoveDA:50 / SAM2.1精修:28)",
+    "sizeMB": 1.97
+  },
+  {
+    "packId": "pack_20261210_203044_fcb0d5",
+    "zoneName": "郑东新区 龙子湖智慧岛",
+    "generatedAt": "2026-12-10 20:30:42",
+    "elapsedSec": 16.5,
+    "lat": 34.79689,
+    "lon": 113.80325,
+    "featureCount": 54,
+    "summary": "超精细航拍解译 z=17 (OSM:0 / YOLO11L-OBB:4 / LoveDA:50)",
+    "sizeMB": 1.94
+  },
+  {
+    "packId": "pack_20261210_202838_6f070a",
+    "zoneName": "郑东新区 龙子湖智慧岛",
+    "generatedAt": "2026-12-10 20:28:36",
+    "elapsedSec": 16.21,
+    "lat": 34.7965,
+    "lon": 113.8025,
+    "featureCount": 54,
+    "summary": "超精细航拍解译 z=17 (OSM:0 / YOLO11L-OBB:4 / LoveDA:50)",
+    "sizeMB": 1.94
+  },
+  {
+    "packId": "pack_20261210_202556_916133",
+    "zoneName": "郑东新区 CBD 如意湖核心区",
+    "generatedAt": "2026-12-10 20:25:53",
+    "elapsedSec": 19.51,
+    "lat": 34.7735,
+    "lon": 113.722,
+    "featureCount": 57,
+    "summary": "超精细航拍解译 z=17 (OSM:0 / YOLO11L-OBB:10 / LoveDA:47)",
+    "sizeMB": 2.08
+  },
+  {
+    "packId": "pack_20261210_195506_f2abf8",
+    "zoneName": "郑东新区 CBD 如意湖核心区",
+    "generatedAt": "2026-12-10 19:55:04",
+    "elapsedSec": 63.34,
+    "lat": 34.7965,
+    "lon": 113.8025,
+    "featureCount": 54,
+    "summary": "超精细航拍解译 z=17 (OSM:0 / YOLO11L-OBB:4 / LoveDA:50 / SAM2.1精修:26)",
+    "sizeMB": 1.96
+  },
+  {
+    "packId": "pack_20261210_195008_be37da",
+    "zoneName": "郑东新区 CBD 如意湖核心区",
+    "generatedAt": "2026-12-10 19:50:07",
+    "elapsedSec": 30.2,
+    "lat": 34.7965,
+    "lon": 113.8025,
+    "featureCount": 54,
+    "summary": "超精细航拍解译 z=17 (OSM:0 / YOLO11L-OBB:4 / LoveDA:50)",
+    "sizeMB": 1.94
+  },
+  {
+    "packId": "pack_20261210_190943_981f39",
+    "zoneName": "郑东新区 CBD 如意湖核心区",
+    "generatedAt": "2026-12-10 19:09:41",
+    "elapsedSec": 59.87,
+    "lat": 34.7965,
+    "lon": 113.8025,
+    "featureCount": 53,
+    "summary": "无人机专用融合 (OSM:0 / YOLO11-OBB:4 / LoveDA:49)",
+    "sizeMB": 1.94
+  },
+  {
+    "packId": "pack_20261210_172218_023554",
+    "zoneName": "郑东新区 龙子湖智慧岛",
+    "generatedAt": "2026-12-10 17:22:16",
+    "elapsedSec": 29.1,
+    "lat": 34.7965,
+    "lon": 113.8025,
+    "featureCount": 197,
+    "summary": "HF融合 (OSM:0 / DINO+SAM:97 / SegFormer:100)",
+    "sizeMB": 2.25
+  },
+  {
+    "packId": "pack_20261210_171506_6ba06b",
+    "zoneName": "郑东新区 CBD 如意湖核心区",
+    "generatedAt": "2026-12-10 17:15:04",
+    "elapsedSec": 37.36,
+    "lat": 34.7735,
+    "lon": 113.722,
+    "featureCount": 113,
+    "summary": "HF融合 (OSM:0 / DINO+SAM:73 / SegFormer:40)",
+    "sizeMB": 2.22
+  }
+]

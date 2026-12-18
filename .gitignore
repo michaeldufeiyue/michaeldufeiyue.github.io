@@ -1,0 +1,23 @@
+# 模型文件
+*.gguf
+*.safetensors
+*.pth
+*.pt
+*.onnx
+
+# 数据文件
+*.bag
+*.pcd
+*.ply
+*.las
+*.laz
+
+# 编译文件
+build/
+devel/
+install/
+
+# Python
+__pycache__/
+*.pyc
+venv/
